@@ -3,15 +3,13 @@
 OSINT and Network Diagnostic CLI Lab for authorized and educational use only.
 
 ## Installation
-cd ~/hadi-blue-lab
-sudo apt install -y ./hadi-blue-lab_1.0_all.deb
-hadi
-Or 
 
-cd ~/hadi-blue-lab
-chmod +x hadi
-sudo cp hadi /usr/local/bin/hadi
-hadi
+### Option 1: APT (.deb package)
+```bash
+git clone https://github.com/BathoTCE-dotcom/hadi-blue-lab.git
+cd hadi-blue-lab
+sudo apt install -y ./hadi-blue-lab_1.0_all.deb
+
 
 ## Run
 hadi
