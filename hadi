@@ -166,115 +166,6 @@ live_watch() {
 
   echo -e "${YELLOW}[*] Riix Ctrl+C si aad u joojiso live watch...${NC}"
   
-ipcalc_lab() {
-  echo ""
-  echo -e "${CYAN}=== [14] IPV4 SUBNET & CIDR CALCULATOR (IPCALC) ===${NC}"
-  read -r -p "Geli IP/CIDR (tusaale: 192.168.1.10/24 ama 10.0.0.0/28): " cidr_in
-  [ -z "$cidr_in" ] && { echo -e "${YELLOW}[!] IP/CIDR lama gelin.${NC}"; return; }
-
-  if command -v ipcalc >/dev/null 2>&1; then
-    echo ""
-    echo -e "${BOLD}--- ipcalc Output ---${NC}"
-    ipcalc "$cidr_in" 2>/dev/null || ipcalc -b "$cidr_in" 2>/dev/null || true
-    return
-  fi
-
-  echo -e "${YELLOW}[!] 'ipcalc' lama helin — waxaa shaqaynaya xisaabiyaha gudaha (Python fallback)...${NC}"
-  python3 - "$cidr_in" << 'PYEOF'
-import ipaddress, sys
-
-raw = sys.argv[1].strip()
-try:
-    iface = ipaddress.ip_interface(raw)
-    if iface.version != 4:
-        print("Fadlan geli cinwaan IPv4 CIDR ah (tusaale: 192.168.1.10/24).")
-        sys.exit(0)
-    net = iface.network
-    hosts = list(net.hosts())
-    first_host = str(hosts[0]) if hosts else "N/A"
-    last_host = str(hosts[-1]) if hosts else "N/A"
-    usable = len(hosts)
-    wildcard = str(ipaddress.IPv4Address(int(net.hostmask)))
-
-    print("--- IPv4 Subnet Summary ---")
-    print(f"Input Address   : {iface.ip}")
-    print(f"CIDR Prefix     : /{net.prefixlen}")
-    print(f"Network Address : {net.network_address}")
-    print(f"Subnet Mask     : {net.netmask}")
-    print(f"Wildcard Mask   : {wildcard}")
-    print(f"Broadcast IP    : {net.broadcast_address}")
-    print(f"Usable Hosts    : {usable}")
-    print(f"Host Range      : {first_host} - {last_host}")
-except Exception as e:
-    print(f"Khalad xisaabin: {e}")
-PYEOF
-}
-
-curl_advanced_lab() {
-  echo ""
-  echo -e "${CYAN}=== [15] ADVANCED CURL LAB (-c / -o / -4) ===${NC}"
-  if ! command -v curl >/dev/null 2>&1; then
-    echo -e "${RED}[!] curl lama helin.${NC}"
-    return
-  fi
-
-  read -r -p "Geli URL ama domain (tusaale: https://example.com): " target_url
-  [ -z "$target_url" ] && { echo -e "${YELLOW}[!] URL lama gelin.${NC}"; return; }
-  [[ "$target_url" != http://* && "$target_url" != https://* ]] && target_url="https://${target_url}"
-
-  echo ""
-  echo "1) curl -4 (Ku qasab IPv4 kaliya + muuji status/headers)"
-  echo "2) curl -c (Kaydi cookies fayl cookie jar ah)"
-  echo "3) curl -o (Ku kaydi jawaabta/body fayl gaar ah)"
-  echo "4) Wadajir: curl -4 -c <cookie_file> -o <out_file>"
-  read -r -p "Dooro [1-4]: " c_opt
-
-  local cookie_file out_file
-  cookie_file="${LOG_DIR}/cookies.txt"
-  out_file="/tmp/hadi_curl_out.html"
-
-  case "$c_opt" in
-    1)
-      echo -e "${BOLD}[*] Fulinta: curl -4 -sIL --max-time 10 "$target_url"${NC}"
-      curl -4 -sIL --max-time 10 "$target_url" | head -n 30 || true
-      ;;
-    2)
-      read -r -p "Wadada faylka cookie jar (Enter = ${cookie_file}): " c_in
-      cookie_file="${c_in:-$cookie_file}"
-      mkdir -p "$(dirname "$cookie_file")"
-      echo -e "${BOLD}[*] Fulinta: curl -4 -sL -c "$cookie_file" --max-time 10 "$target_url" -o /dev/null${NC}"
-      curl -4 -sL -c "$cookie_file" --max-time 10 "$target_url" -o /dev/null || true
-      echo -e "${GREEN}[+] Cookie file: ${cookie_file}${NC}"
-      [ -s "$cookie_file" ] && cat "$cookie_file" || echo "(Cookies cusub lama helin ama faylku waa madhan yahay)"
-      ;;
-    3)
-      read -r -p "Wadada faylka la kaydinayo (Enter = ${out_file}): " o_in
-      out_file="${o_in:-$out_file}"
-      mkdir -p "$(dirname "$out_file")"
-      echo -e "${BOLD}[*] Fulinta: curl -4 -sL -o "$out_file" -w 'HTTP_CODE:%{http_code} SIZE:%{size_download}\n' --max-time 12 "$target_url"${NC}"
-      curl -4 -sL -o "$out_file" -w "HTTP_CODE:%{http_code} SIZE:%{size_download}
-" --max-time 12 "$target_url" || true
-      [ -f "$out_file" ] && ls -lh "$out_file"
-      ;;
-    4)
-      read -r -p "Wadada cookie jar (Enter = ${cookie_file}): " c_in
-      read -r -p "Wadada output file (Enter = ${out_file}): " o_in
-      cookie_file="${c_in:-$cookie_file}"
-      out_file="${o_in:-$out_file}"
-      mkdir -p "$(dirname "$cookie_file")" "$(dirname "$out_file")"
-      echo -e "${BOLD}[*] Fulinta: curl -4 -sL -c "$cookie_file" -o "$out_file" -w 'HTTP_CODE:%{http_code}\n' --max-time 12 "$target_url"${NC}"
-      curl -4 -sL -c "$cookie_file" -o "$out_file" -w "HTTP_CODE:%{http_code}
-" --max-time 12 "$target_url" || true
-      echo -e "${GREEN}[+] Cookie jar : ${cookie_file}${NC}"
-      echo -e "${GREEN}[+] Output file: ${out_file}${NC}"
-      [ -f "$out_file" ] && ls -lh "$out_file"
-      ;;
-    *)
-      echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
-      ;;
-  esac
-}
-
 while true; do
     ts=$(date '+%Y-%m-%d %H:%M:%S')
     if timeout 2 bash -c "echo >/dev/tcp/${whost}/${wport}" 2>/dev/null; then
@@ -579,6 +470,49 @@ net_sockets_summary() {
   else
     echo -e "${YELLOW}[!] 'ss' ama 'netstat' lama helin.${NC}"
   fi
+}
+
+ipcalc_lab() {
+  echo ""
+  read -r -p "Geli IP/CIDR ama flag (tusaale: 192.168.0.1/28 -c ama 192.168.0.1/28 -b): " ip_args
+  ip_args="${ip_args#ipcalc }"
+  [ -z "$ip_args" ] && { echo "Fadlan geli qiime (tusaale: 192.168.0.1/28 -c)."; return; }
+
+  if command -v ipcalc >/dev/null 2>&1; then
+    eval "ipcalc $ip_args" 2>/dev/null || ipcalc $ip_args 2>/dev/null || true
+    return
+  fi
+
+  python3 - "$ip_args" << 'PYEOF'
+import ipaddress, sys
+parts = sys.argv[1].strip().split()
+target = parts[0]
+iface = ipaddress.ip_interface(target)
+net = iface.network
+hosts = list(net.hosts())
+print(f"Address:   {iface.ip}")
+print(f"Netmask:   {net.netmask} = {net.prefixlen}")
+print(f"Wildcard:  {ipaddress.IPv4Address(int(net.hostmask))}")
+print("=>")
+print(f"Network:   {net.network_address}/{net.prefixlen}")
+if hosts:
+    print(f"HostMin:   {hosts[0]}")
+    print(f"HostMax:   {hosts[-1]}")
+print(f"Broadcast: {net.broadcast_address}")
+print(f"Hosts/Net: {len(hosts)}")
+PYEOF
+}
+
+curl_advanced_lab() {
+  echo ""
+  read -r -p "Geli amarka curl (tusaale: curl -o google.html https://google.com ama curl -i https://google.com): " c_cmd
+  [ -z "$c_cmd" ] && { echo "Fadlan geli amarka curl."; return; }
+
+  if [[ "$c_cmd" != curl* ]]; then
+    c_cmd="curl $c_cmd"
+  fi
+
+  eval "$c_cmd" || true
 }
 
 while true; do
