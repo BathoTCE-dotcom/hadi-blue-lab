@@ -1,4 +1,3 @@
-cat << 'EOF' > ~/hadi-blue-lab-repo/README.md
 # HADI BLUE CYBER LAB
 
 A modular CLI educational lab in Bash for OSINT, network diagnostics, background job control, and cellular tower log forensics. Intended strictly for authorized testing, defense, and educational study.
