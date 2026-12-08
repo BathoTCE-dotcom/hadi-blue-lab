@@ -251,6 +251,10 @@ while true; do
         5|05) live_watch ;;
         6|06) view_logs ;;
         7|07) phone_osint ;;
+        8|08) passive_recon ;;
+        9|09) lab_port_jobs ;;
+      10 |10) tower_forensics ;;
+
         0|00|exit)
             echo -e "\n${CYAN}Nabadgelyo — HADI BLUE CYBER LAB.${RESET}\n"
             exit 0
@@ -263,3 +267,109 @@ while true; do
     esac
     read -r -p "Riix Enter si aad menu-ga ugu noqoto..." _
 done
+
+# [08] Passive Recon
+passive_recon() {
+  echo ""
+  echo "=== [08] PASSIVE RECON (PUBLIC SOURCES) ==="
+  read -r -p "Geli domain ama IP (tusaale: example.com): " target
+  [ -z "$target" ] && { echo "Bartilmaameed lama gelin."; return; }
+
+  echo "[*] DNS records:"
+  if command -v dig >/dev/null 2>&1; then
+    dig +short A "$target"
+    dig +short NS "$target"
+    dig +short MX "$target"
+    dig +short TXT "$target"
+  else
+    host -t any "$target" 2>/dev/null || echo "Ku rakib dnsutils si aad dig u hesho."
+  fi
+
+  echo ""
+  echo "[*] crt.sh passive subdomains:"
+  if command -v curl >/dev/null 2>&1; then
+    curl -s "https://crt.sh/?q=%25.${target}&output=json" \
+      | grep -oE '"name_value":"[^"]+"' \
+      | sed 's/"name_value":"//;s/"//g;s/\\n/\n/g' \
+      | sort -u | head -n 25
+  fi
+
+  echo ""
+  echo "[*] RDAP info:"
+  if command -v curl >/dev/null 2>&1; then
+    curl -s "https://rdap.verisign.com/com/v1/domain/${target}" | head -c 600; echo ""
+  fi
+}
+
+# [09] Lab Port Listener + jobs / kill %1
+lab_port_jobs() {
+  echo ""
+  echo "=== [09] LAB PORT LISTENER & JOBS CONTROL ==="
+  read -r -p "Geli port tijaabo ah (tusaale: 8081): " lport
+  lport="${lport:-8081}"
+
+  echo "[*] Waxaa la bilaabayaa local lab listener ee port $lport (background &)..."
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -m http.server "$lport" --bind 127.0.0.1 >/tmp/hadi_lab_${lport}.log 2>&1 &
+  elif command -v nc >/dev/null 2>&1; then
+    nc -lvnp "$lport" >/tmp/hadi_lab_${lport}.log 2>&1 &
+  else
+    echo "Fadlan ku rakib python3 ama netcat (nc)."
+    return
+  fi
+
+  sleep 1
+  echo ""
+  echo "--- Hadda socda (jobs) ---"
+  jobs -l
+
+  echo ""
+  echo "Waxbarasho: Qor 'jobs' si aad u aragto, iyo 'kill %1' si aad u joojiso job-ka 1-aad."
+  read -r -p "Ma rabtaa inaan hadda kuu fuliyo 'kill %1'? (y/n): " ans
+  if [[ "$ans" =~ ^[Yy]$ ]]; then
+    kill %1 2>/dev/null || kill -9 %1 2>/dev/null
+    sleep 1
+    echo "--- Ka dib kill %1 ---"
+    jobs -l 2>/dev/null || echo "Dhammaan jobs waa la xiray."
+  fi
+}
+
+# [10] Tower Forensics
+tower_forensics() {
+  echo ""
+  echo "=== [10] CELLULAR TOWER FORENSICS ANALYZER ==="
+  echo "1) Falanqee MCC / MNC / LAC / Cell-ID"
+  echo "2) Falanqee fayl CSV/Log ah oo tower/CDR xog ah leh"
+  read -r -p "Dooro [1-2]: " tf_opt
+
+  if [ "$tf_opt" = "1" ]; then
+    read -r -p "MCC (tusaale: 240): " mcc
+    read -r -p "MNC (tusaale: 01): " mnc
+    read -r -p "LAC ama TAC (tusaale: 1045): " lac
+    read -r -p "Cell ID / CI (tusaale: 28911): " ci
+    read -r -p "Signal dBm (ikhtiyaari, tusaale: -78): " dbm
+
+    echo ""
+    echo "--- Tower Forensics Summary ---"
+    echo "CGI / Identifier : ${mcc:-N/A}-${mnc:-N/A}-${lac:-N/A}-${ci:-N/A}"
+    if [ -n "$dbm" ]; then
+      if [ "$dbm" -ge -70 ] 2>/dev/null; then
+        echo "Signal Strength  : ${dbm} dBm (Awood sare)"
+      elif [ "$dbm" -ge -90 ] 2>/dev/null; then
+        echo "Signal Strength  : ${dbm} dBm (Dhexdhexaad)"
+      else
+        echo "Signal Strength  : ${dbm} dBm (Daciif / fog)"
+      fi
+    fi
+  elif [ "$tf_opt" = "2" ]; then
+    read -r -p "Geli wadada faylka log/CSV (tusaale: /tmp/towers.csv): " tfile
+    if [ ! -f "$tfile" ]; then
+      echo "Faylka lama helin: $tfile"
+      return
+    fi
+    wc -l "$tfile"
+    grep -oE '[0-9]{3}-[0-9]{1,3}-[0-9]+-[0-9]+' "$tfile" | sort | uniq -c | sort -nr | head -n 15
+  else
+    echo "Doorasho aan sax ahayn."
+  fi
+}
