@@ -76,6 +76,9 @@ show_menu() {
   echo -e "${BOLD}[08]${NC} Passive Recon (DNS / crt.sh / RDAP)"
   echo -e "${BOLD}[09]${NC} Lab Listener + Jobs Control (jobs / kill %1)"
   echo -e "${BOLD}[10]${NC} Tower Forensics (CGI & Log Analysis)"
+  echo -e "${BOLD}[11]${NC} Log & Threat Pattern Triage (Blue Team Log Scanner)"
+  echo -e "${BOLD}[12]${NC} Hash & File Integrity Check (SHA256 / MD5)"
+  echo -e "${BOLD}[13]${NC} Network Interface & Active Sockets Summary"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -160,7 +163,118 @@ live_watch() {
   interval="${interval:-3}"
 
   echo -e "${YELLOW}[*] Riix Ctrl+C si aad u joojiso live watch...${NC}"
-  while true; do
+  
+log_triage() {
+  echo ""
+  echo -e "${CYAN}=== [11] LOG & THREAT PATTERN TRIAGE (BLUE TEAM) ===${NC}"
+  read -r -p "Geli wadada faylka log-ga (tusaale: /var/log/auth.log ama /tmp/sample_auth.log): " lfile
+  if [ -z "$lfile" ] || [ ! -f "$lfile" ]; then
+    echo -e "${RED}[!] Faylka log-ga lama helin ama ma laha aqris (permission): ${lfile:-none}${NC}"
+    return
+  fi
+
+  local total_lines failed_count invalid_count sudo_count
+  total_lines=$(wc -l < "$lfile" 2>/dev/null || echo 0)
+  failed_count=$(grep -ciE "failed password|authentication failure|failed login|pam_unix.*fail" "$lfile" 2>/dev/null || true)
+  invalid_count=$(grep -ciE "invalid user|unknown user" "$lfile" 2>/dev/null || true)
+  sudo_count=$(grep -ciE "sudo:|session opened for user root" "$lfile" 2>/dev/null || true)
+
+  echo ""
+  echo -e "${BOLD}--- Log Triage Summary ---${NC}"
+  echo -e "${BOLD}Total Lines      :${NC} ${total_lines:-0}"
+  echo -e "${BOLD}Auth Failures    :${NC} ${RED}${failed_count:-0}${NC}"
+  echo -e "${BOLD}Invalid Users    :${NC} ${YELLOW}${invalid_count:-0}${NC}"
+  echo -e "${BOLD}Privileged/Sudo  :${NC} ${CYAN}${sudo_count:-0}${NC}"
+
+  echo ""
+  echo -e "${BOLD}--- Top Source IPs in Auth/Error Lines ---${NC}"
+  grep -iE "failed|invalid|error|denied|unauthorized" "$lfile" 2>/dev/null     | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}'     | sort | uniq -c | sort -nr | head -n 10 || true
+
+  echo ""
+  echo -e "${BOLD}--- Recent Alert Lines (Last 10) ---${NC}"
+  grep -iE "failed password|invalid user|authentication failure|error|critical" "$lfile" 2>/dev/null     | tail -n 10 || echo "Ma jiraan sadar digniin ah oo la helay."
+}
+
+hash_integrity() {
+  echo ""
+  echo -e "${CYAN}=== [12] HASH & FILE INTEGRITY CHECK (SHA256 / MD5) ===${NC}"
+  read -r -p "Geli wadada faylka (tusaale: /usr/local/bin/hadi): " hfile
+  if [ -z "$hfile" ] || [ ! -f "$hfile" ]; then
+    echo -e "${RED}[!] Faylka lama helin: ${hfile:-none}${NC}"
+    return
+  fi
+
+  local sha256_val md5_val
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256_val=$(sha256sum "$hfile" | awk '{print $1}')
+  elif command -v shasum >/dev/null 2>&1; then
+    sha256_val=$(shasum -a 256 "$hfile" | awk '{print $1}')
+  else
+    sha256_val="N/A (sha256sum lama helin)"
+  fi
+
+  if command -v md5sum >/dev/null 2>&1; then
+    md5_val=$(md5sum "$hfile" | awk '{print $1}')
+  elif command -v md5 >/dev/null 2>&1; then
+    md5_val=$(md5 -q "$hfile")
+  else
+    md5_val="N/A (md5sum lama helin)"
+  fi
+
+  echo ""
+  echo -e "${BOLD}--- File Hashes ---${NC}"
+  echo -e "${BOLD}File     :${NC} $hfile"
+  echo -e "${BOLD}SHA-256  :${NC} ${CYAN}${sha256_val}${NC}"
+  echo -e "${BOLD}MD5      :${NC} $md5_val"
+
+  read -r -p "Geli hash hore loo kaydiyay si loo is barbar dhigo (ka tag Enter haddii uusan jirin): " expected_hash
+  if [ -n "$expected_hash" ]; then
+    local clean_exp clean_sha clean_md5
+    clean_exp=$(echo "$expected_hash" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+    clean_sha=$(echo "$sha256_val" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+    clean_md5=$(echo "$md5_val" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+
+    if [ "$clean_exp" = "$clean_sha" ] || [ "$clean_exp" = "$clean_md5" ]; then
+      echo -e "${GREEN}[+] MATCH: Faylka waa mid sax ah oo aan la beddelin (Integrity Verified).${NC}"
+    else
+      echo -e "${RED}[!] MISMATCH: Hash-ku isma laha! Faylka waxaa laga yaabaa in la beddelay ama uu yahay mid kale.${NC}"
+    fi
+  fi
+}
+
+net_sockets_summary() {
+  echo ""
+  echo -e "${CYAN}=== [13] NETWORK INTERFACE & ACTIVE SOCKETS SUMMARY ===${NC}"
+
+  echo -e "${BOLD}--- IP Addresses & Interfaces ---${NC}"
+  if command -v ip >/dev/null 2>&1; then
+    ip -br addr show 2>/dev/null || ip addr show
+  elif command -v ifconfig >/dev/null 2>&1; then
+    ifconfig
+  else
+    echo -e "${YELLOW}[!] 'ip' ama 'ifconfig' lama helin.${NC}"
+  fi
+
+  echo ""
+  echo -e "${BOLD}--- Default Routes ---${NC}"
+  if command -v ip >/dev/null 2>&1; then
+    ip route show 2>/dev/null | head -n 15
+  else
+    netstat -rn 2>/dev/null | head -n 15 || echo "Route info lama helin."
+  fi
+
+  echo ""
+  echo -e "${BOLD}--- Listening / Active Sockets ---${NC}"
+  if command -v ss >/dev/null 2>&1; then
+    ss -tulnp 2>/dev/null | head -n 25 || ss -tuln 2>/dev/null | head -n 25
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -tulnp 2>/dev/null | head -n 25 || netstat -tuln 2>/dev/null | head -n 25
+  else
+    echo -e "${YELLOW}[!] 'ss' ama 'netstat' lama helin.${NC}"
+  fi
+}
+
+while true; do
     ts=$(date '+%Y-%m-%d %H:%M:%S')
     if timeout 2 bash -c "echo >/dev/tcp/${whost}/${wport}" 2>/dev/null; then
       msg="[ALARM] ${ts} | ${whost}:${wport} REACHABLE/OPEN"
@@ -356,7 +470,7 @@ tower_forensics() {
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-10]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-13]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -368,6 +482,9 @@ while true; do
     8|08) passive_recon ;;
     9|09) lab_port_jobs ;;
     10)   tower_forensics ;;
+    11)   log_triage ;;
+    12)   hash_integrity ;;
+    13)   net_sockets_summary ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0
