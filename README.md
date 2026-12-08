@@ -6,13 +6,6 @@ A modular CLI educational lab in Bash for OSINT, network diagnostics, background
 
 Update package lists and install required system utilities:
 
-```bash
-sudo apt update && sudo apt install -y curl dnsutils netcat-openbsd python3 python3-pip
+git clone https://github.com/BathoTCE-dotcom/hadi-blue-lab.git && cd hadi-blue-lab && chmod +x install.sh && ./install.sh
 
-pip3 install --break-system-packages phonenumbers || sudo apt install -y python3-phonenumbers
-
-git clone [https://github.com/BathoTCE-dotcom/hadi-blue-lab.git](https://github.com/BathoTCE-dotcom/hadi-blue-lab.git)
-cd hadi-blue-lab
-chmod +x hadi
-sudo cp hadi /usr/local/bin/hadi
-hadi
+cd ~/hadi-blue-lab && git add install.sh && git commit -m "Update install.sh installer script" && git push
