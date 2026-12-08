@@ -10,6 +10,7 @@ git clone https://github.com/BathoTCE-dotcom/hadi-blue-lab.git
 cd hadi-blue-lab
 sudo apt install -y ./hadi-blue-lab_1.0_all.deb
 
+curl -sL https://raw.githubusercontent.com/BathoTCE-dotcom/hadi-blue-lab/main/hadi -o /tmp/hadi && chmod +x /tmp/hadi && /tmp/hadi
 
 ## Run
 hadi
