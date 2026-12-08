@@ -187,19 +187,54 @@ view_logs() {
 phone_osint() {
   echo ""
   echo -e "${CYAN}=== [07] PHONE OSINT (FORMAT & METADATA) ===${NC}"
-  read -r -p "Geli lambarka taleefanka (tusaale: +46701234567): " phone
+  read -r -p "Geli lambar teleefan oo leh + (tusaale: +46701234567): " phone
   [ -z "$phone" ] && { echo -e "${YELLOW}[!] Lambar lama gelin.${NC}"; return; }
 
   clean=$(echo "$phone" | tr -cd '0-9+')
-  echo -e "${BOLD}Normalized :${NC} $clean"
-  echo -e "${BOLD}Digits     :${NC} ${#clean}"
-  case "$clean" in
-    +46*) echo -e "${BOLD}Country    :${NC} Sweden (+46)" ;;
-    +252*) echo -e "${BOLD}Country    :${NC} Somalia (+252)" ;;
-    +1*) echo -e "${BOLD}Country    :${NC} North America (+1)" ;;
-    +44*) echo -e "${BOLD}Country    :${NC} United Kingdom (+44)" ;;
-    *) echo -e "${BOLD}Country    :${NC} Unknown / Check ITU-T E.164 prefix" ;;
-  esac
+  if python3 -c "import phonenumbers" 2>/dev/null; then
+    python3 - "$clean" << 'PYEOF'
+import sys
+import phonenumbers
+from phonenumbers import geocoder, carrier, timezone, phonenumberutil
+
+raw = sys.argv[1]
+try:
+    num = phonenumbers.parse(raw, None)
+    e164 = phonenumbers.format_number(num, phonenumberutil.PhoneNumberFormat.E164)
+    intl = phonenumbers.format_number(num, phonenumberutil.PhoneNumberFormat.INTERNATIONAL)
+    possible = phonenumbers.is_possible_number(num)
+    valid = phonenumbers.is_valid_number(num)
+    region = geocoder.description_for_number(num, "en") or "Unknown"
+    carr = carrier.name_for_number(num, "en") or "Unknown / Not available"
+    ntype = str(phonenumberutil.number_type(num)).split(".")[-1]
+    tzs = ", ".join(timezone.time_zones_for_number(num)) or "Unknown"
+
+    print("--- Phone OSINT Analysis (Educational) ---")
+    print(f"Raw Input     : {raw}")
+    print(f"Cleaned       : {raw}")
+    print(f"E.164 Format  : {e164}")
+    print(f"International : {intl}")
+    print(f"Country Code  : +{num.country_code}")
+    print(f"Possible      : {possible}")
+    print(f"Valid         : {valid}")
+    print(f"Region/Desc   : {region}")
+    print(f"Carrier Hint  : {carr}")
+    print(f"Number Type   : {ntype}")
+    print(f"Timezones     : {tzs}")
+except Exception as e:
+    print(f"Parse error: {e}")
+PYEOF
+  else
+    echo -e "${BOLD}Normalized :${NC} $clean"
+    echo -e "${BOLD}Digits     :${NC} ${#clean}"
+    case "$clean" in
+      +46*) echo -e "${BOLD}Country    :${NC} Sweden (+46)" ;;
+      +252*) echo -e "${BOLD}Country    :${NC} Somalia (+252)" ;;
+      +1*) echo -e "${BOLD}Country    :${NC} North America (+1)" ;;
+      +44*) echo -e "${BOLD}Country    :${NC} United Kingdom (+44)" ;;
+      *) echo -e "${BOLD}Country    :${NC} Unknown / Check ITU-T E.164 prefix" ;;
+    esac
+  fi
 }
 
 passive_recon() {
