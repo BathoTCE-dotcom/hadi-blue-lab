@@ -1,375 +1,348 @@
 #!/usr/bin/env bash
 
-# Midabbada Buluugga (Blue) & Xoojinta
-BLUE="\033[1;34m"
-BRIGHT_BLUE="\033[0;34m"
-CYAN="\033[1;36m"
-WHITE="\033[1;37m"
-YELLOW="\033[1;33m"
-RED="\033[1;31m"
-DIM="\033[2m"
-RESET="\033[0m"
+# HADI BLUE CYBER LAB
+# OSINT and Network Diagnostic CLI Lab for authorized and educational use only.
 
-LOG_FILE="$HOME/osint-tool/blue_lab_log.txt"
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+BOLD='\033[1m'
+NC='\033[0m'
 
-show_banner() {
-    clear
-    echo -e "${BRIGHT_BLUE}"
-    cat << 'SHIELD'
-      .-------------------------------------------------.
-     /             ETHICAL HACKING  //  SHIELD           \
-    |     _    _         _         ____       _____     |
-    |    | |  | |       / \       |  _ \     |_   _|    |
-    |    | |__| |      / _ \      | | | |      | |      |
-    |    |  __  |     / ___ \     | |_| |      | |      |
-    |    |_|  |_|    /_/   \_\    |____/     |_____|    |
-    |                                                   |
-     \             SECURE   •   TEST   •   PROTECT       /
-      '--------------- CYBER SECURITY LAB --------------'
-SHIELD
-    echo -e "${RESET}"
+LOG_DIR="${HOME}/.hadi_blue_lab"
+ALARM_LOG="${LOG_DIR}/alarm_ip.log"
+mkdir -p "$LOG_DIR"
+touch "$ALARM_LOG"
 
-    OS_NAME=$(grep -oP '(?<=^PRETTY_NAME=").*(?=")' /etc/os-release 2>/dev/null || uname -o)
-    ARCH=$(uname -m)
-    KERNEL=$(uname -r)
-    CPU_CORES=$(nproc 2>/dev/null || echo "N/A")
-    IFACE=$(ip route 2>/dev/null | awk '/default/ {print $5; exit}')
-    [ -z "$IFACE" ] && IFACE="Local/Offline"
+banner() {
+  clear
+  echo -e "${CYAN}${BOLD}"
+  cat << 'INNER_EOF'
+  /-------------------------------------------------------\
+  |          ETHICAL HACKING  //  SHIELD                  |
+  |  _   _    _    ____ ___    ____  _    _   _ _____    |
+  | | | | |  / \  |  _ \_ _|  | __ )| |  | | | | ____|   |
+  | | |_| | / _ \ | | | | |   |  _ \| |  | | | |  _|     |
+  | |  _  |/ ___ \| |_| | |   | |_) | |__| |_| | |___    |
+  | |_| |_/_/   \_\____/___|  |____/|_____\___/|_____|   |
+  |                                                       |
+  |           SECURE   •   TEST   •   PROTECT             |
+  \----------- CYBER SECURITY LAB -----------------------/
+INNER_EOF
+  echo -e "${NC}"
 
-    MEM_TOTAL_KB=$(awk '/MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null)
-    MEM_AVAIL_KB=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null)
-    if [ -n "$MEM_TOTAL_KB" ] && [ -n "$MEM_AVAIL_KB" ]; then
-        RAM_STR=$(awk -v t="$MEM_TOTAL_KB" -v a="$MEM_AVAIL_KB" 'BEGIN {printf "%.2f/%.2f GB", (t-a)/1048576, t/1048576}')
-    else
-        RAM_STR="N/A"
-    fi
+  local os_info host_info kern_info cpu_cores ram_info disk_info net_status
+  os_info=$(grep -E '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"')
+  [ -z "$os_info" ] && os_info="$(uname -s) $(uname -r)"
+  host_info=$(hostname 2>/dev/null || echo "localhost")
+  kern_info="$(uname -r) ($(uname -m))"
+  cpu_cores=$(nproc 2>/dev/null || echo "N/A")
 
-    DISK_STR=$(df -h / 2>/dev/null | awk 'NR==2 {print $3 " / " $2}')
-    [ -z "$DISK_STR" ] && DISK_STR="N/A"
+  if command -v free >/dev/null 2>&1; then
+    ram_info=$(free -h | awk '/^Mem:/ {printf "%s/%s GB", $3, $2}' 2>/dev/null)
+    [ -z "$ram_info" ] && ram_info="N/A"
+  else
+    ram_info="N/A"
+  fi
 
-    echo -e "${BLUE}== ${CYAN}HADI BLUE CYBER LAB${BLUE} ==${RESET}"
-    echo -e "${BLUE}OS      :${RESET} ${CYAN}${OS_NAME} (${ARCH})${RESET}"
-    echo -e "${BLUE}Host    :${RESET} ${CYAN}$(hostname)${RESET}"
-    echo -e "${BLUE}Kernel  :${RESET} ${CYAN}${KERNEL}${RESET}"
-    echo -e "${BLUE}CPU/RAM :${RESET} ${WHITE}${CPU_CORES} Cores${RESET} | ${WHITE}${RAM_STR}${RESET}"
-    echo -e "${BLUE}Disk/Net:${RESET} ${WHITE}${DISK_STR}${RESET} | ${CYAN}${IFACE}${RESET}"
-    echo -e "${BLUE}----------------------------------------${RESET}"
-    echo -e "${CYAN}[01]${RESET} Public / Target IP Lookup"
-    echo -e "${CYAN}[02]${RESET} DNS Record Resolver"
-    echo -e "${CYAN}[03]${RESET} Local / Authorized Port Check"
-    echo -e "${CYAN}[04]${RESET} HTTP Headers Check"
-    echo -e "${CYAN}[05]${RESET} Live Watch + Alarm & Log"
-    echo -e "${CYAN}[06]${RESET} View Alarm & IP Log"
-    echo -e "${CYAN}[07]${RESET} Phone OSINT (Format & Metadata)"
-    echo -e "${RED}[00]${RESET} Exit Lab"
-    echo -e "${BLUE}----------------------------------------${RESET}"
+  disk_info=$(df -h / 2>/dev/null | awk 'NR==2 {print $3 " / " $2}')
+  [ -z "$disk_info" ] && disk_info="N/A"
+
+  if curl -s --max-time 2 https://1.1.1.1 >/dev/null 2>&1 || ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+    net_status="${GREEN}Online${NC}"
+  else
+    net_status="${YELLOW}Local/Offline${NC}"
+  fi
+
+  echo -e "${BLUE}${BOLD}== HADI BLUE CYBER LAB ==${NC}"
+  echo -e "${BOLD}OS       :${NC} $os_info"
+  echo -e "${BOLD}Host     :${NC} $host_info"
+  echo -e "${BOLD}Kernel   :${NC} $kern_info"
+  echo -e "${BOLD}CPU/RAM  :${NC} ${cpu_cores} Cores | ${ram_info}"
+  echo -e "${BOLD}Disk/Net :${NC} ${disk_info} | ${net_status}"
+  echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
 
-alarm_event() {
-    local msg="$1"
-    local ts
-    ts=$(date "+%Y-%m-%d %H:%M:%S")
-    echo -e "\a${RED}[ALARM] ${msg}${RESET}"
-    echo "[$ts] ALARM: $msg" >> "$LOG_FILE"
+show_menu() {
+  echo -e "${BOLD}[01]${NC} Public / Target IP Lookup"
+  echo -e "${BOLD}[02]${NC} DNS Record Resolver"
+  echo -e "${BOLD}[03]${NC} Local / Authorized Port Check"
+  echo -e "${BOLD}[04]${NC} HTTP Headers Check"
+  echo -e "${BOLD}[05]${NC} Live Watch + Alarm & Log"
+  echo -e "${BOLD}[06]${NC} View Alarm & IP Log"
+  echo -e "${BOLD}[07]${NC} Phone OSINT (Format & Metadata)"
+  echo -e "${BOLD}[08]${NC} Passive Recon (DNS / crt.sh / RDAP)"
+  echo -e "${BOLD}[09]${NC} Lab Listener + Jobs Control (jobs / kill %1)"
+  echo -e "${BOLD}[10]${NC} Tower Forensics (CGI & Log Analysis)"
+  echo -e "${BOLD}[00]${NC} Exit Lab"
+  echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
 
 ip_lookup() {
-    read -r -p "Geli IP ama domain (faaruq = Public IP-gaaga): " target
-    target=$(echo "$target" | xargs)
-    if [ "$target" = "127.0.0.1" ] || [ "$target" = "localhost" ]; then
-        echo -e "${YELLOW}[i] 127.0.0.1 waa localhost (qalabkaaga laftiisa).${RESET}"
-        return
-    fi
-    url="http://ip-api.com/json/${target}"
-    resp=$(curl -sS --max-time 6 "$url" 2>/dev/null)
-    if [ -z "$resp" ]; then
-        alarm_event "Lama soo qaadi karo xogta IP ($url)"
-        return
-    fi
-
-    python3 - "$resp" << 'PYEOF'
-import json, sys
-try:
-    d = json.loads(sys.argv[1])
-    if d.get("status") == "success":
-        print("\n  IP       :", d.get("query"))
-        print("  ISP      :", d.get("isp"))
-        print("  ASN      :", d.get("as"))
-        print("  Location :", f"{d.get('city')}, {d.get('country')}")
-        print("  Timezone :", d.get("timezone"))
-        print()
-    else:
-        print("\n  [!] Lama helin:", d.get("message"), "\n")
-except Exception as e:
-    print("\n  [!] Khalad JSON:", e, "\n")
-PYEOF
+  echo ""
+  echo -e "${CYAN}=== [01] PUBLIC / TARGET IP LOOKUP ===${NC}"
+  read -r -p "Geli IP (ka tag Enter si aad u aragto IP-gaaga): " ip_target
+  if ! command -v curl >/dev/null 2>&1; then
+    echo -e "${RED}[!] curl lama helin.${NC}"
+    return
+  fi
+  if [ -z "$ip_target" ]; then
+    curl -s --max-time 6 "https://ipinfo.io/json" || true
+  else
+    curl -s --max-time 6 "https://ipinfo.io/${ip_target}/json" || true
+  fi
+  echo ""
 }
 
 dns_lookup() {
-    read -r -p "Geli domain (tusaale: example.com): " dom
-    dom=$(echo "$dom" | xargs)
-    [ -z "$dom" ] && return
-    ip=$(getent ahosts "$dom" 2>/dev/null | awk '{print $1; exit}')
-    if [ -n "$ip" ]; then
-        echo -e "\n${CYAN}[+]${RESET} ${dom} -> ${WHITE}${ip}${RESET}\n"
-    else
-        alarm_event "DNS lookup wuu fashilmay: $dom"
-    fi
+  echo ""
+  echo -e "${CYAN}=== [02] DNS RECORD RESOLVER ===${NC}"
+  read -r -p "Geli domain (tusaale: example.com): " domain
+  [ -z "$domain" ] && { echo -e "${YELLOW}[!] Domain lama gelin.${NC}"; return; }
+
+  if command -v dig >/dev/null 2>&1; then
+    echo -e "${BOLD}A Records:${NC}"; dig +short A "$domain"
+    echo -e "${BOLD}AAAA Records:${NC}"; dig +short AAAA "$domain"
+    echo -e "${BOLD}NS Records:${NC}"; dig +short NS "$domain"
+    echo -e "${BOLD}MX Records:${NC}"; dig +short MX "$domain"
+    echo -e "${BOLD}TXT Records:${NC}"; dig +short TXT "$domain"
+  elif command -v host >/dev/null 2>&1; then
+    host -a "$domain" 2>/dev/null || host "$domain"
+  else
+    echo -e "${RED}[!] Ku rakib dnsutils (dig/host).${NC}"
+  fi
 }
 
 port_check() {
-    read -r -p "Geli host (tusaale: 127.0.0.1): " host
-    read -r -p "Geli port (tusaale: 8000): " port
-    host=$(echo "$host" | xargs)
-    port=$(echo "$port" | xargs)
-    if [ -z "$host" ] || [ -z "$port" ]; then
-        return
-    fi
-    if timeout 3 bash -c "</dev/tcp/${host}/${port}" 2>/dev/null; then
-        echo -e "\n${CYAN}[OPEN]${RESET} ${host}:${port} waa furan yahay.\n"
-    else
-        echo -e "\n${YELLOW}[CLOSED/FILTERED]${RESET} ${host}:${port} ma jawaabin ama waa xiran yahay.\n"
-    fi
+  echo ""
+  echo -e "${CYAN}=== [03] LOCAL / AUTHORIZED PORT CHECK ===${NC}"
+  read -r -p "Geli host (tusaale: 127.0.0.1): " phost
+  read -r -p "Geli port (tusaale: 80): " pport
+  phost="${phost:-127.0.0.1}"
+  pport="${pport:-80}"
+
+  if ! [[ "$pport" =~ ^[0-9]+$ ]] || [ "$pport" -lt 1 ] || [ "$pport" -gt 65535 ]; then
+    echo -e "${RED}[!] Port aan sax ahayn.${NC}"
+    return
+  fi
+
+  if timeout 3 bash -c "echo >/dev/tcp/${phost}/${pport}" 2>/dev/null; then
+    echo -e "${GREEN}[+] Port ${pport} ee ${phost} waa OPEN.${NC}"
+  else
+    echo -e "${YELLOW}[-] Port ${pport} ee ${phost} waa CLOSED ama filtered.${NC}"
+  fi
 }
 
 http_headers() {
-    read -r -p "Geli URL (tusaale: http://localhost:8000): " url
-    url=$(echo "$url" | xargs)
-    [ -z "$url" ] && return
-    [[ "$url" != http://* && "$url" != https://* ]] && url="http://$url"
-    echo ""
-    if ! curl -sI --max-time 6 "$url"; then
-        alarm_event "HTTP headers lama soo qaadi karo: $url"
-    fi
-    echo ""
+  echo ""
+  echo -e "${CYAN}=== [04] HTTP HEADERS CHECK ===${NC}"
+  read -r -p "Geli URL ama domain (tusaale: https://example.com): " url
+  [ -z "$url" ] && { echo -e "${YELLOW}[!] URL lama gelin.${NC}"; return; }
+  [[ "$url" != http://* && "$url" != https://* ]] && url="https://${url}"
+
+  if command -v curl >/dev/null 2>&1; then
+    curl -sIL --max-time 8 "$url" | head -n 30
+  else
+    echo -e "${RED}[!] curl lama helin.${NC}"
+  fi
 }
 
 live_watch() {
-    echo -e "\n${CYAN}[*] Live Watch wuu socdaa (15s). Riix Ctrl+C si aad u joojiso...${RESET}"
-    last_ip=""
-    trap 'echo -e "\n${YELLOW}[i] Live Watch waa la joojiyay.${RESET}"; return' INT
-    while true; do
-        ts=$(date "+%H:%M:%S")
-        cur_ip=$(curl -sS --max-time 5 "https://api.ipify.org" 2>/dev/null)
-        if [ -z "$cur_ip" ]; then
-            alarm_event "Xiriirka internet-ka / IP check wuu go'ay ($ts)"
-        else
-            if [ -z "$last_ip" ]; then
-                last_ip="$cur_ip"
-                echo -e "${CYAN}[$ts] OK${RESET} | Public IP: ${WHITE}${cur_ip}${RESET}"
-            elif [ "$cur_ip" != "$last_ip" ]; then
-                echo -e "\a${YELLOW}[$ts] IP ISBEDDELAY:${RESET} ${RED}${last_ip}${RESET} -> ${CYAN}${cur_ip}${RESET}"
-                echo "[$(date '+%Y-%m-%d %H:%M:%S')] IP CHANGED: $last_ip -> $cur_ip" >> "$LOG_FILE"
-                last_ip="$cur_ip"
-            else
-                echo -e "${CYAN}[$ts] OK${RESET} | Public IP: ${WHITE}${cur_ip}${RESET}"
-            fi
-        fi
-        sleep 15
-    done
+  echo ""
+  echo -e "${CYAN}=== [05] LIVE WATCH + ALARM & LOG ===${NC}"
+  read -r -p "Geli host lala socdo (tusaale: 127.0.0.1): " whost
+  read -r -p "Geli port (tusaale: 22): " wport
+  read -r -p "Fogaanta hubinta ilbiriqsiyo (tusaale: 3): " interval
+  whost="${whost:-127.0.0.1}"
+  wport="${wport:-22}"
+  interval="${interval:-3}"
+
+  echo -e "${YELLOW}[*] Riix Ctrl+C si aad u joojiso live watch...${NC}"
+  while true; do
+    ts=$(date '+%Y-%m-%d %H:%M:%S')
+    if timeout 2 bash -c "echo >/dev/tcp/${whost}/${wport}" 2>/dev/null; then
+      msg="[ALARM] ${ts} | ${whost}:${wport} REACHABLE/OPEN"
+      echo -e "${RED}${BOLD}${msg}${NC}"
+      echo -e "\a"
+      echo "$msg" >> "$ALARM_LOG"
+    else
+      echo -e "${GREEN}[OK]${NC} ${ts} | ${whost}:${wport} unreachable/closed"
+    fi
+    sleep "$interval"
+  done
 }
 
 view_logs() {
-    echo ""
-    if [ ! -f "$LOG_FILE" ] || [ ! -s "$LOG_FILE" ]; then
-        echo -e "${DIM}Wali wax diiwaan ah kuma jiraan.${RESET}\n"
-        return
-    fi
-    tail -n 20 "$LOG_FILE"
-    echo ""
+  echo ""
+  echo -e "${CYAN}=== [06] VIEW ALARM & IP LOG ===${NC}"
+  if [ -s "$ALARM_LOG" ]; then
+    cat "$ALARM_LOG"
+  else
+    echo -e "${YELLOW}[!] Log-gu weli waa madhan yahay (${ALARM_LOG}).${NC}"
+  fi
 }
 
 phone_osint() {
-    read -r -p "Geli lambar teleefan oo leh + (tusaale: +46701234567): " raw_num
-    raw_num=$(echo "$raw_num" | xargs)
-    [ -z "$raw_num" ] && return
+  echo ""
+  echo -e "${CYAN}=== [07] PHONE OSINT (FORMAT & METADATA) ===${NC}"
+  read -r -p "Geli lambarka taleefanka (tusaale: +46701234567): " phone
+  [ -z "$phone" ] && { echo -e "${YELLOW}[!] Lambar lama gelin.${NC}"; return; }
 
-    python3 - "$raw_num" << 'PYEOF'
-import re, sys
-
-num = sys.argv[1].strip()
-digits = re.sub(r"[^\d+]", "", num)
-
-print("\n── Phone OSINT Analysis (Educational) ──")
-print("  Raw Input    :", num)
-print("  Cleaned      :", digits)
-
-try:
-    import phonenumbers
-    from phonenumbers import carrier, geocoder, timezone
-
-    parsed = phonenumbers.parse(digits if digits.startswith("+") else "+" + digits, None)
-    possible = phonenumbers.is_possible_number(parsed)
-    valid = phonenumbers.is_valid_number(parsed)
-    region = geocoder.description_for_number(parsed, "en") or "Unknown"
-    op = carrier.name_for_number(parsed, "en") or "Unknown / Not exposed"
-    tzs = ", ".join(timezone.time_zones_for_number(parsed)) or "Unknown"
-    e164 = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
-    intl = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
-    natl = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.NATIONAL)
-    rfc  = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.RFC3966)
-    num_type = phonenumbers.number_type(parsed)
-
-    type_map = {
-        phonenumbers.PhoneNumberType.MOBILE: "Mobile",
-        phonenumbers.PhoneNumberType.FIXED_LINE: "Fixed Line",
-        phonenumbers.PhoneNumberType.FIXED_LINE_OR_MOBILE: "Fixed Line or Mobile",
-        phonenumbers.PhoneNumberType.TOLL_FREE: "Toll Free",
-        phonenumbers.PhoneNumberType.VOIP: "VoIP",
-    }
-
-    print("  E.164 Format :", e164)
-    print("  International:", intl)
-    print("  National     :", natl)
-    print("  RFC3966 URI  :", rfc)
-    print("  Country Code :", f"+{parsed.country_code}")
-    print("  Possible     :", possible)
-    print("  Valid        :", valid)
-    print("  Region/Desc  :", region)
-    print("  Carrier Hint :", op)
-    print("  Number Type  :", type_map.get(num_type, str(num_type)))
-    print("  Timezones    :", tzs)
-except ImportError:
-    print("  [i] Maktabadda 'phonenumbers' kuma jirto. Waxaa la adeegsanayaa hubin aasaasi ah.")
-    e164_like = bool(re.fullmatch(r"\+?[1-9]\d{6,14}", digits))
-    print("  E.164 Pattern:", "Valid-looking" if e164_like else "Invalid format")
-    print("  [i] Ku rakib: pip install --break-system-packages phonenumbers")
-except Exception as e:
-    print("  [!] Khalad marka la falanqeynayay lambarka:", e)
-print()
-PYEOF
+  clean=$(echo "$phone" | tr -cd '0-9+')
+  echo -e "${BOLD}Normalized :${NC} $clean"
+  echo -e "${BOLD}Digits     :${NC} ${#clean}"
+  case "$clean" in
+    +46*) echo -e "${BOLD}Country    :${NC} Sweden (+46)" ;;
+    +252*) echo -e "${BOLD}Country    :${NC} Somalia (+252)" ;;
+    +1*) echo -e "${BOLD}Country    :${NC} North America (+1)" ;;
+    +44*) echo -e "${BOLD}Country    :${NC} United Kingdom (+44)" ;;
+    *) echo -e "${BOLD}Country    :${NC} Unknown / Check ITU-T E.164 prefix" ;;
+  esac
 }
 
-while true; do
-    show_banner
-    read -r -p "HADI@BlueLab:~$ Dooro [00-07]: " opt
-    case "$opt" in
-        1|01) ip_lookup ;;
-        2|02) dns_lookup ;;
-        3|03) port_check ;;
-        4|04) http_headers ;;
-        5|05) live_watch ;;
-        6|06) view_logs ;;
-        7|07) phone_osint ;;
-        8|08) passive_recon ;;
-        9|09) lab_port_jobs ;;
-      10 |10) tower_forensics ;;
-
-        0|00|exit)
-            echo -e "\n${CYAN}Nabadgelyo — HADI BLUE CYBER LAB.${RESET}\n"
-            exit 0
-            ;;
-        *)
-            echo -e "\n${RED}[!] Doorasho aan sax ahayn.${RESET}\n"
-            sleep 1
-            continue
-            ;;
-    esac
-    read -r -p "Riix Enter si aad menu-ga ugu noqoto..." _
-done
-
-# [08] Passive Recon
 passive_recon() {
   echo ""
-  echo "=== [08] PASSIVE RECON (PUBLIC SOURCES) ==="
+  echo -e "${CYAN}=== [08] PASSIVE RECON (PUBLIC SOURCES) ===${NC}"
   read -r -p "Geli domain ama IP (tusaale: example.com): " target
-  [ -z "$target" ] && { echo "Bartilmaameed lama gelin."; return; }
+  [ -z "$target" ] && { echo -e "${YELLOW}[!] Bartilmaameed lama gelin.${NC}"; return; }
 
-  echo "[*] DNS records:"
+  echo -e "${BOLD}[*] DNS records:${NC}"
   if command -v dig >/dev/null 2>&1; then
     dig +short A "$target"
     dig +short NS "$target"
     dig +short MX "$target"
     dig +short TXT "$target"
+  elif command -v host >/dev/null 2>&1; then
+    host -t any "$target" 2>/dev/null || true
   else
-    host -t any "$target" 2>/dev/null || echo "Ku rakib dnsutils si aad dig u hesho."
+    echo -e "${YELLOW}[!] Ku rakib dnsutils si aad dig u hesho.${NC}"
   fi
 
   echo ""
-  echo "[*] crt.sh passive subdomains:"
+  echo -e "${BOLD}[*] crt.sh passive subdomains:${NC}"
   if command -v curl >/dev/null 2>&1; then
-    curl -s "https://crt.sh/?q=%25.${target}&output=json" \
+    curl -s --max-time 10 "https://crt.sh/?q=%25.${target}&output=json" \
       | grep -oE '"name_value":"[^"]+"' \
       | sed 's/"name_value":"//;s/"//g;s/\\n/\n/g' \
-      | sort -u | head -n 25
+      | sort -u | head -n 25 || true
+  else
+    echo -e "${YELLOW}[!] curl lama helin.${NC}"
   fi
 
   echo ""
-  echo "[*] RDAP info:"
+  echo -e "${BOLD}[*] RDAP info:${NC}"
   if command -v curl >/dev/null 2>&1; then
-    curl -s "https://rdap.verisign.com/com/v1/domain/${target}" | head -c 600; echo ""
+    curl -s --max-time 8 "https://rdap.verisign.com/com/v1/domain/${target}" | head -c 600 || true
+    echo ""
   fi
 }
 
-# [09] Lab Port Listener + jobs / kill %1
 lab_port_jobs() {
   echo ""
-  echo "=== [09] LAB PORT LISTENER & JOBS CONTROL ==="
+  echo -e "${CYAN}=== [09] LAB PORT LISTENER & JOBS CONTROL ===${NC}"
   read -r -p "Geli port tijaabo ah (tusaale: 8081): " lport
   lport="${lport:-8081}"
 
-  echo "[*] Waxaa la bilaabayaa local lab listener ee port $lport (background &)..."
+  if ! [[ "$lport" =~ ^[0-9]+$ ]] || [ "$lport" -lt 1024 ] || [ "$lport" -gt 65535 ]; then
+    echo -e "${YELLOW}[!] Adeegso port u dhexeeya 1024-65535 tijaabada lab-ka.${NC}"
+    return
+  fi
+
+  echo -e "${BOLD}[*] Waxaa la bilaabayaa local lab listener ee 127.0.0.1:${lport} (background &) ...${NC}"
   if command -v python3 >/dev/null 2>&1; then
-    python3 -m http.server "$lport" --bind 127.0.0.1 >/tmp/hadi_lab_${lport}.log 2>&1 &
+    python3 -m http.server "$lport" --bind 127.0.0.1 >"/tmp/hadi_lab_${lport}.log" 2>&1 &
   elif command -v nc >/dev/null 2>&1; then
-    nc -lvnp "$lport" >/tmp/hadi_lab_${lport}.log 2>&1 &
+    nc -lvnp "$lport" >"/tmp/hadi_lab_${lport}.log" 2>&1 &
   else
-    echo "Fadlan ku rakib python3 ama netcat (nc)."
+    echo -e "${RED}[!] Fadlan ku rakib python3 ama netcat (nc).${NC}"
     return
   fi
 
   sleep 1
   echo ""
-  echo "--- Hadda socda (jobs) ---"
+  echo -e "${BOLD}--- Hadda socda (jobs) ---${NC}"
   jobs -l
 
   echo ""
-  echo "Waxbarasho: Qor 'jobs' si aad u aragto, iyo 'kill %1' si aad u joojiso job-ka 1-aad."
+  echo -e "${YELLOW}Waxbarasho:${NC} Qor 'jobs' si aad u aragto background jobs, iyo 'kill %1' si aad u joojiso job-ka 1-aad."
   read -r -p "Ma rabtaa inaan hadda kuu fuliyo 'kill %1'? (y/n): " ans
   if [[ "$ans" =~ ^[Yy]$ ]]; then
-    kill %1 2>/dev/null || kill -9 %1 2>/dev/null
+    kill %1 2>/dev/null || kill -9 %1 2>/dev/null || true
     sleep 1
-    echo "--- Ka dib kill %1 ---"
+    echo -e "${BOLD}--- Ka dib kill %1 ---${NC}"
     jobs -l 2>/dev/null || echo "Dhammaan jobs waa la xiray."
   fi
 }
 
-# [10] Tower Forensics
 tower_forensics() {
   echo ""
-  echo "=== [10] CELLULAR TOWER FORENSICS ANALYZER ==="
-  echo "1) Falanqee MCC / MNC / LAC / Cell-ID"
+  echo -e "${CYAN}=== [10] CELLULAR TOWER FORENSICS ANALYZER ===${NC}"
+  echo "1) Falanqee MCC / MNC / LAC / Cell-ID (CGI)"
   echo "2) Falanqee fayl CSV/Log ah oo tower/CDR xog ah leh"
   read -r -p "Dooro [1-2]: " tf_opt
 
   if [ "$tf_opt" = "1" ]; then
-    read -r -p "MCC (tusaale: 240): " mcc
-    read -r -p "MNC (tusaale: 01): " mnc
+    read -r -p "MCC (tusaale: 240 Sweden): " mcc
+    read -r -p "MNC (tusaale: 01 Telia / 02 Tre): " mnc
     read -r -p "LAC ama TAC (tusaale: 1045): " lac
     read -r -p "Cell ID / CI (tusaale: 28911): " ci
     read -r -p "Signal dBm (ikhtiyaari, tusaale: -78): " dbm
 
     echo ""
-    echo "--- Tower Forensics Summary ---"
-    echo "CGI / Identifier : ${mcc:-N/A}-${mnc:-N/A}-${lac:-N/A}-${ci:-N/A}"
-    if [ -n "$dbm" ]; then
-      if [ "$dbm" -ge -70 ] 2>/dev/null; then
-        echo "Signal Strength  : ${dbm} dBm (Awood sare)"
-      elif [ "$dbm" -ge -90 ] 2>/dev/null; then
-        echo "Signal Strength  : ${dbm} dBm (Dhexdhexaad)"
+    echo -e "${BOLD}--- Tower Forensics Summary ---${NC}"
+    echo -e "${BOLD}CGI / Identifier :${NC} ${mcc:-N/A}-${mnc:-N/A}-${lac:-N/A}-${ci:-N/A}"
+    if [ -n "$dbm" ] && [[ "$dbm" =~ ^-?[0-9]+$ ]]; then
+      if [ "$dbm" -ge -70 ]; then
+        echo -e "${BOLD}Signal Strength  :${NC} ${GREEN}${dbm} dBm (Awood sare / u dhow tower-ka)${NC}"
+      elif [ "$dbm" -ge -90 ]; then
+        echo -e "${BOLD}Signal Strength  :${NC} ${YELLOW}${dbm} dBm (Dhexdhexaad)${NC}"
       else
-        echo "Signal Strength  : ${dbm} dBm (Daciif / fog)"
+        echo -e "${BOLD}Signal Strength  :${NC} ${RED}${dbm} dBm (Daciif / fog ama gidaarro ayaa jira)${NC}"
       fi
     fi
+    echo -e "${BOLD}Xusuus Forensics :${NC} Isku barbar dhig waqtiga (timestamp), sector/azimuth, iyo xogta aaladda si loo xaqiijiyo is-waafajinta."
+
   elif [ "$tf_opt" = "2" ]; then
     read -r -p "Geli wadada faylka log/CSV (tusaale: /tmp/towers.csv): " tfile
     if [ ! -f "$tfile" ]; then
-      echo "Faylka lama helin: $tfile"
+      echo -e "${RED}[!] Faylka lama helin: $tfile${NC}"
       return
     fi
+    echo -e "${BOLD}--- Tirada sadarada & Towers/Cells ugu badan ---${NC}"
     wc -l "$tfile"
-    grep -oE '[0-9]{3}-[0-9]{1,3}-[0-9]+-[0-9]+' "$tfile" | sort | uniq -c | sort -nr | head -n 15
+    grep -oE '[0-9]{3}-[0-9]{1,3}-[0-9]+-[0-9]+' "$tfile" | sort | uniq -c | sort -nr | head -n 15 || true
   else
-    echo "Doorasho aan sax ahayn."
+    echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
   fi
 }
+
+while true; do
+  banner
+  show_menu
+  read -r -p "HADI@BlueLab:~$ Dooro [00-10]: " opt
+  case "$opt" in
+    1|01) ip_lookup ;;
+    2|02) dns_lookup ;;
+    3|03) port_check ;;
+    4|04) http_headers ;;
+    5|05) live_watch ;;
+    6|06) view_logs ;;
+    7|07) phone_osint ;;
+    8|08) passive_recon ;;
+    9|09) lab_port_jobs ;;
+    10)   tower_forensics ;;
+    0|00|exit)
+      echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
+      exit 0
+      ;;
+    *)
+      echo -e "\n${RED}[!] Doorasho aan sax ahayn.${NC}"
+      sleep 1
+      continue
+      ;;
+  esac
+  echo ""
+  read -r -p "Riix Enter si aad menu-ga ugu noqoto..." _
+done
