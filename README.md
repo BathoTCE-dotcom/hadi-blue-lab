@@ -15,3 +15,8 @@ cd ~/hadi-blue-lab && git add install.sh && git commit -m "Update install.sh ins
 * **[11] Log & Threat Pattern Triage:** Summarizes authentication failures, invalid users, sudo/privilege events, top source IPs, and recent alert lines from a log file.
 * **[12] Hash & File Integrity Check:** Computes `SHA-256` and `MD5` hashes for a target file and compares them against an expected reference hash.
 * **[13] Network Interface & Active Sockets Summary:** Displays network interfaces, IP addresses, routing entries, and listening/active sockets (`ip`, `ss`, or `netstat`).
+
+## Subnet & Advanced `curl` Modules (`[14]`–`[15]`)
+
+* **[14] IPv4 Subnet & CIDR Calculator (`ipcalc`):** Calculates network address, subnet mask, wildcard mask, broadcast address, usable host count, and IP range (uses `ipcalc` if installed, with a Python `ipaddress` fallback).
+* **[15] Advanced `curl` Lab (`-c` / `-o` / `-4`):** Supports IPv4-only requests (`curl -4`), saving session cookies to a cookie jar (`curl -c`), and saving response bodies to a file (`curl -o`).

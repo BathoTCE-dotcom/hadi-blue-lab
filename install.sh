@@ -6,7 +6,7 @@ echo "=== Installing HADI BLUE CYBER LAB ==="
 if command -v apt >/dev/null 2>&1; then
   echo "[*] Installing system dependencies via apt..."
   sudo apt update -y
-  sudo apt install -y curl dnsutils netcat-openbsd python3 python3-pip
+  sudo apt install -y curl dnsutils netcat-openbsd python3 python3-pip ipcalc
 fi
 
 if command -v python3 >/dev/null 2>&1; then
