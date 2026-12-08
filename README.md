@@ -10,6 +10,7 @@ cd hadi-blue-lab
 chmod +x hadi
 sudo cp hadi /usr/local/bin/hadi
 
+
 curl -sL [https://raw.githubusercontent.com/BathoTCE-dotcom/hadi-blue-lab/main/hadi](https://raw.githubusercontent.com/BathoTCE-dotcom/hadi-blue-lab/main/hadi) -o /tmp/hadi && chmod +x /tmp/hadi && /tmp/hadi
 
 ## Run
