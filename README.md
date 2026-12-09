@@ -42,3 +42,5 @@ cd ~/hadi-blue-lab && git add install.sh && git commit -m "Update install.sh ins
 * **[19] Ethical Hacking in Quick Way — Part 4: Web & Application Security:** Defensive reference and header checks covering HTTP request/response flow, input/auth/session protection concepts, TLS and cookie flags, live HTTP security header checks on authorized targets, and hardening notes.
 
 * **[20] Ethical Hacking in Quick Way — Part 5: Network Defense, Logging & Incident Response:** Blue Team reference and live local triage covering perimeter controls (Firewall/IDS/IPS/Segmentation), SIEM & UTC time sync checks, PICERL incident response lifecycle, live process/socket/log inspection, and incident triage logging.
+
+* **[21] Ethical Hacking in Quick Way — Part 6: Cryptography & IAM:** Reference and local checks covering symmetric/asymmetric encryption and hashing, authentication/MFA principles, RBAC/ABAC/least privilege, local SHA-256 and `~/.ssh` permission checks, and IAM/crypto triage logging.

@@ -86,6 +86,7 @@ show_menu() {
   echo -e "${BOLD}[18]${NC} Ethical Hacking in Quick Way (Part 3: Vuln Assessment & Defense)"
   echo -e "${BOLD}[19]${NC} Ethical Hacking in Quick Way (Part 4: Web & App Security)"
   echo -e "${BOLD}[20]${NC} Ethical Hacking in Quick Way (Part 5: Network Defense & IR)"
+  echo -e "${BOLD}[21]${NC} Ethical Hacking in Quick Way (Part 6: Cryptography & IAM)"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -1097,10 +1098,96 @@ ethical_hacking_part5() {
   done
 }
 
+
+ethical_hacking_part6() {
+  while true; do
+    clear
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${CYAN}${BOLD}  [21] ETHICAL HACKING IN QUICK WAY — PART 6           ${NC}"
+    echo -e "${CYAN}${BOLD}       TOPIC: Cryptography & IAM (Reference + Lab)     ${NC}"
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${BOLD}[1]${NC} Cryptography Basics (Symmetric, PKI & Hashing)"
+    echo -e "${BOLD}[2]${NC} Identity, Authentication & MFA Principles"
+    echo -e "${BOLD}[3]${NC} Access Control Models (RBAC, ABAC & Least Privilege)"
+    echo -e "${BOLD}[4]${NC} Live Local SHA-256 Hash & Key Permission Check"
+    echo -e "${BOLD}[5]${NC} IAM & Crypto Hardening Triage Log"
+    echo -e "${BOLD}[0]${NC} Ku noqo Main Menu [00-21]"
+    echo -e "${BLUE}-------------------------------------------------------${NC}"
+    read -r -p "HADI@CryptoIAM:~$ Dooro [0-5]: " c_opt
+
+    case "$c_opt" in
+      1)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [21.1] CRYPTOGRAPHY BASICS ===${NC}"
+        echo "  • Symmetric Encryption : Uses one shared secret key for encryption & decryption (fast for bulk data)."
+        echo "  • Asymmetric (PKI)     : Uses a public/private key pair; supports key exchange, TLS, and digital signatures."
+        echo "  • Hashing (e.g. SHA-256): One-way digest for integrity verification — NOT reversible encryption."
+        ;;
+      2)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [21.2] IDENTITY, AUTHENTICATION & MFA ===${NC}"
+        echo "  • Identification vs. AuthN : Claiming an identity vs. proving who you are."
+        echo "  • MFA                       : Combines independent factors (knowledge, possession, biometrics) to reduce credential theft impact."
+        echo "  • Secrets Hygiene           : Never commit API keys, tokens, or private keys into public code repositories."
+        ;;
+      3)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [21.3] ACCESS CONTROL MODELS & LEAST PRIVILEGE ===${NC}"
+        echo "  • RBAC            : Grants permissions based on job role."
+        echo "  • ABAC            : Evaluates attributes (user, resource, time, environment/context)."
+        echo "  • Least Privilege : Users and services get only the minimum permissions required for their task."
+        ;;
+      4)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [21.4] LIVE LOCAL SHA-256 HASH & KEY PERMISSION CHECK ===${NC}"
+        echo -e "${BOLD}[*] Current User & Groups:${NC}"
+        id 2>/dev/null || true
+        echo ""
+        if [ -d "$HOME/.ssh" ]; then
+          echo -e "${BOLD}[*] ~/.ssh Permissions Check:${NC}"
+          ls -ld "$HOME/.ssh" 2>/dev/null || true
+          ls -la "$HOME/.ssh" 2>/dev/null | head -n 12 || true
+        else
+          echo "  (~/.ssh folder lama helin)"
+        fi
+        echo ""
+        read -r -p "Geli file path si loo xisaabiyo SHA-256 (Enter si aad uga booddo): " h_file
+        if [ -n "$h_file" ]; then
+          if [ -f "$h_file" ]; then
+            sha256sum "$h_file"
+          else
+            echo -e "${YELLOW}[!] Faylka lama helin: ${h_file}${NC}"
+          fi
+        fi
+        ;;
+      5)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [21.5] IAM & CRYPTO HARDENING TRIAGE LOG ===${NC}"
+        read -r -p "Qodobka IAM / Crypto ee la xallinayo (Enter si aad uga booddo): " iam_note
+        if [ -n "$iam_note" ]; then
+          ts=$(date '+%Y-%m-%d %H:%M:%S')
+          echo "[IAM-CRYPTO] ${ts} | Note: ${iam_note}" >> "$ALARM_LOG"
+          echo -e "${GREEN}[+] Waa la kaydiyay ${ALARM_LOG}.${NC}"
+        fi
+        ;;
+      0|00)
+        return
+        ;;
+      *)
+        echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
+        sleep 1
+        continue
+        ;;
+    esac
+    echo ""
+    read -r -p "Riix Enter si aad ugu noqoto Cryptography & IAM [0-5]..." _
+  done
+}
+
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-20]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-21]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -1122,6 +1209,7 @@ while true; do
     18)   ethical_hacking_part3 ;;
     19)   ethical_hacking_part4 ;;
     20)   ethical_hacking_part5 ;;
+    21)   ethical_hacking_part6 ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0
