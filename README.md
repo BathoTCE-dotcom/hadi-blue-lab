@@ -29,3 +29,10 @@ cd ~/hadi-blue-lab && git add install.sh && git commit -m "Update install.sh ins
   3. **Programming & Scripting:** Bash/Python security automation with a live Regex IOC extractor.
   4. **Security Concepts:** CIA Triad, AAA, Zero Trust, and local attack surface checks.
   5. **Cybersecurity Ethics:** Rules of Engagement (RoE), scope verification, and authorization logging.
+
+* **[17] Ethical Hacking in Quick Way — Part 2: Reconnaissance & Scanning:** Interactive reference & hands-on checks covering:
+  1. **Passive vs. Active Recon:** Public/CT/DNS lookups vs. direct target interaction and SOC signals.
+  2. **Host Discovery & Reachability:** Neighbor/ARP inspection and ICMP reachability checks.
+  3. **Port Scanning Concepts & Service Banners:** Port states (`OPEN`, `CLOSED`, `FILTERED`) and HTTP header/banner checks.
+  4. **Web & Attack Surface Recon:** Checking `robots.txt`, `security.txt`, and HTTP response headers on authorized targets.
+  5. **SOC Detection & Recon Hardening:** Monitoring connection/log anomalies, listening sockets, and lab alert logs.

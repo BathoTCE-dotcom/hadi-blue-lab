@@ -82,6 +82,7 @@ show_menu() {
   echo -e "${BOLD}[14]${NC} IPv4 Subnet & CIDR Calculator (ipcalc)"
   echo -e "${BOLD}[15]${NC} Advanced curl Lab (-c Cookie / -o Output / -4 IPv4)"
   echo -e "${BOLD}[16]${NC} Ethical Hacking in Quick Way (Part 1: Fundamentals)"
+  echo -e "${BOLD}[17]${NC} Ethical Hacking in Quick Way (Part 2: Recon & Scanning)"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -649,10 +650,154 @@ PYEOF
   done
 }
 
+
+ethical_hacking_part2() {
+  while true; do
+    clear
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${CYAN}${BOLD}  [17] ETHICAL HACKING IN QUICK WAY — PART 2           ${NC}"
+    echo -e "${CYAN}${BOLD}       TOPIC: Reconnaissance & Scanning (Ref + Lab)    ${NC}"
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${BOLD}[1]${NC} Passive vs. Active Recon (Mindset & SOC Visibility)"
+    echo -e "${BOLD}[2]${NC} Host Discovery & Reachability (ARP / Ping / TCP)"
+    echo -e "${BOLD}[3]${NC} Port Scanning Concepts & Service Banner Check"
+    echo -e "${BOLD}[4]${NC} Web & Surface Recon (robots.txt / Headers / Paths)"
+    echo -e "${BOLD}[5]${NC} SOC Detection & Recon Hardening Check"
+    echo -e "${BOLD}[0]${NC} Ku noqo Main Menu [00-17]"
+    echo -e "${BLUE}-------------------------------------------------------${NC}"
+    read -r -p "HADI@ReconScan:~$ Dooro [0-5]: " r_opt
+
+    case "$r_opt" in
+      1)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [17.1] PASSIVE VS. ACTIVE RECONNAISSANCE ===${NC}"
+        echo -e "${BOLD}Reference Notes (Pentest & SOC View):${NC}"
+        echo "  • Passive Recon : Uses public/third-party sources (DNS, WHOIS, RDAP, Certificate Transparency) without direct target packets."
+        echo "  • Active Recon  : Sends direct probes to target infrastructure (port checks, HTTP requests, banner grabs) — generates logs & alerts."
+        echo "  • SOC Signal    : High-frequency queries, unusual user-agents, or sequential port hits from a single source IP."
+        echo ""
+        read -r -p "Geli domain ama IP la oggol yahay (tusaale: example.com): " p_target
+        [ -z "$p_target" ] && { echo -e "${YELLOW}[!] Bartilmaameed lama gelin.${NC}"; break; }
+        echo -e "${BOLD}[*] Passive DNS / Host Lookup (${p_target}):${NC}"
+        if command -v dig >/dev/null 2>&1; then
+          dig +short A "$p_target"
+          dig +short NS "$p_target"
+        else
+          getent hosts "$p_target" 2>/dev/null || echo "DNS lookup lama helin"
+        fi
+        echo -e "${BOLD}[*] Passive CT Subdomain Count (crt.sh):${NC}"
+        if command -v curl >/dev/null 2>&1; then
+          local ct_cnt
+          ct_cnt=$(curl -s --max-time 8 "https://crt.sh/?q=%25.${p_target}&output=json"             | grep -oE '"name_value":"[^"]+"'             | sed 's/"name_value":"//;s/"//g;s/\n/
+/g'             | sort -u | wc -l || echo 0)
+          echo "  Unique Subdomains Found : ${ct_cnt}"
+        fi
+        ;;
+      2)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [17.2] HOST DISCOVERY & REACHABILITY ===${NC}"
+        echo -e "${BOLD}Reference Notes (Network Layer Discovery):${NC}"
+        echo "  • ICMP Echo     : Ping-based reachability (may be blocked by host/perimeter firewalls)."
+        echo "  • ARP / Neighbor: Local L2/L3 address resolution on the same subnet/interface."
+        echo "  • TCP Probe     : Verifies reachability to a specific TCP port when ICMP is filtered."
+        echo ""
+        echo -e "${BOLD}[*] Local Neighbor / ARP Cache:${NC}"
+        ip neigh show 2>/dev/null || arp -n 2>/dev/null || echo "Neighbor table lama helin"
+        echo ""
+        read -r -p "Geli host la hubiyo (Enter = 127.0.0.1): " h_target
+        h_target="${h_target:-127.0.0.1}"
+        if ping -c 1 -W 2 "$h_target" >/dev/null 2>&1; then
+          echo -e "  ICMP Ping (${h_target}) : ${GREEN}REACHABLE${NC}"
+        else
+          echo -e "  ICMP Ping (${h_target}) : ${YELLOW}NO REPLY / ICMP FILTERED${NC}"
+        fi
+        ;;
+      3)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [17.3] PORT SCANNING CONCEPTS & SERVICE BANNERS ===${NC}"
+        echo -e "${BOLD}Reference Notes (Scan Types & Port States):${NC}"
+        echo "  • OPEN     : Service actively accepts connections on that port."
+        echo "  • CLOSED   : Reachable host, no service listening (typically TCP RST)."
+        echo "  • FILTERED : Dropped or blocked by firewall/ACL (no clear response / timeout)."
+        echo "  • Banners  : Server/service headers help identify software & version (keep minimal)."
+        echo ""
+        read -r -p "Geli host la oggol yahay (Enter = 127.0.0.1): " s_host
+        s_host="${s_host:-127.0.0.1}"
+        echo -e "${BOLD}[*] Checking Common Ports on ${s_host}:${NC}"
+        for p in 22 53 80 443 8080; do
+          if timeout 2 bash -c "echo >/dev/tcp/${s_host}/${p}" 2>/dev/null; then
+            echo -e "  Port ${p}/tcp : ${GREEN}OPEN${NC}"
+          else
+            echo -e "  Port ${p}/tcp : ${YELLOW}CLOSED/FILTERED${NC}"
+          fi
+        done
+        if command -v curl >/dev/null 2>&1; then
+          echo ""
+          echo -e "${BOLD}[*] HTTP / Service Header Grab (${s_host}):${NC}"
+          curl -sI --max-time 5 "http://${s_host}" 2>/dev/null | grep -iE "^(HTTP/|Server:|X-Powered-By:|Content-Type:)" || echo "  (No HTTP banner on port 80)"
+        fi
+        ;;
+      4)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [17.4] WEB & ATTACK SURFACE RECON ===${NC}"
+        echo -e "${BOLD}Reference Notes (Web Recon & Exposure):${NC}"
+        echo "  • Attack Surface : All externally reachable endpoints, subdomains, parameters, and files."
+        echo "  • Common Files   : /robots.txt (crawler rules/paths), /.well-known/security.txt (disclosure contact)."
+        echo "  • Security Note  : robots.txt is public — never rely on it to hide sensitive administrative paths."
+        echo ""
+        read -r -p "Geli domain ama URL la oggol yahay (tusaale: example.com): " w_dom
+        [ -z "$w_dom" ] && { echo -e "${YELLOW}[!] Domain lama gelin.${NC}"; break; }
+        w_dom="${w_dom#http://}"
+        w_dom="${w_dom#https://}"
+        w_dom="${w_dom%%/*}"
+
+        if command -v curl >/dev/null 2>&1; then
+          for path_item in "/robots.txt" "/.well-known/security.txt"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 6 "https://${w_dom}${path_item}" 2>/dev/null || echo "000")
+            echo -e "  https://${w_dom}${path_item} -> HTTP ${BOLD}${code}${NC}"
+          done
+          echo ""
+          echo -e "${BOLD}[*] Response Headers (https://${w_dom}):${NC}"
+          curl -sI --max-time 6 "https://${w_dom}" 2>/dev/null | head -n 15 || true
+        else
+          echo -e "${RED}[!] curl lama helin.${NC}"
+        fi
+        ;;
+      5)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [17.5] SOC DETECTION & RECON HARDENING ===${NC}"
+        echo -e "${BOLD}Reference Notes (Defensive Controls & Monitoring):${NC}"
+        echo "  • Detect Recon : Monitor spike in connection attempts, NXDOMAIN bursts, or repeated 403/404 requests."
+        echo "  • Harden Edge  : Restrict unnecessary open ports, enforce firewall rules, and remove verbose version banners."
+        echo "  • Correlate    : Pair firewall/DNS logs with endpoint/auth logs during incident investigation."
+        echo ""
+        echo -e "${BOLD}[*] Active Listening Sockets Count:${NC}"
+        ss -tuln 2>/dev/null | grep -c LISTEN || echo "0"
+        echo -e "${BOLD}[*] Recent Lab Alert / ROE Entries (Last 8):${NC}"
+        if [ -s "$ALARM_LOG" ]; then
+          tail -n 8 "$ALARM_LOG"
+        else
+          echo "  (Weli wax log ah kuma jiraan ${ALARM_LOG})"
+        fi
+        ;;
+      0|00)
+        return
+        ;;
+      *)
+        echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
+        sleep 1
+        continue
+        ;;
+    esac
+    echo ""
+    read -r -p "Riix Enter si aad ugu noqoto Recon & Scanning [0-5]..." _
+  done
+}
+
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-16]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-17]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -670,6 +815,7 @@ while true; do
     14)   ipcalc_lab ;;
     15)   curl_advanced_lab ;;
     16)   ethical_hacking_part1 ;;
+    17)   ethical_hacking_part2 ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0
