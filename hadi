@@ -83,6 +83,7 @@ show_menu() {
   echo -e "${BOLD}[15]${NC} Advanced curl Lab (-c Cookie / -o Output / -4 IPv4)"
   echo -e "${BOLD}[16]${NC} Ethical Hacking in Quick Way (Part 1: Fundamentals)"
   echo -e "${BOLD}[17]${NC} Ethical Hacking in Quick Way (Part 2: Recon & Scanning)"
+  echo -e "${BOLD}[18]${NC} Ethical Hacking in Quick Way (Part 3: Vuln Assessment & Defense)"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -794,10 +795,118 @@ ethical_hacking_part2() {
   done
 }
 
+
+ethical_hacking_part3() {
+  while true; do
+    clear
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${CYAN}${BOLD}  [18] ETHICAL HACKING IN QUICK WAY — PART 3           ${NC}"
+    echo -e "${CYAN}${BOLD}       TOPIC: Vulnerability Assessment & Defense       ${NC}"
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${BOLD}[1]${NC} Vulnerability Concepts & Risk Framing"
+    echo -e "${BOLD}[2]${NC} Patch & Package Currency Posture"
+    echo -e "${BOLD}[3]${NC} Configuration & Service Exposure Audit"
+    echo -e "${BOLD}[4]${NC} Web Headers & TLS Posture Check (Authorized Target)"
+    echo -e "${BOLD}[5]${NC} Remediation Prioritization & SOC Triage Log"
+    echo -e "${BOLD}[0]${NC} Ku noqo Main Menu [00-18]"
+    echo -e "${BLUE}-------------------------------------------------------${NC}"
+    read -r -p "HADI@VulnDefense:~$ Dooro [0-5]: " v_opt
+
+    case "$v_opt" in
+      1)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [18.1] VULNERABILITY CONCEPTS & RISK FRAMING ===${NC}"
+        echo -e "${BOLD}Core Concepts:${NC}"
+        echo "  • Vulnerability vs. Misconfiguration : Flaws in software code vs. insecure settings or unnecessary exposure."
+        echo "  • Risk Context                     : Combine exposure (reachable externally/internally) with business & data impact."
+        echo "  • Defensive Goal                   : Reduce exposure windows, eliminate weak defaults, and verify fixes."
+        echo ""
+        echo -e "${BOLD}[*] Local Exposure Summary:${NC}"
+        echo "  Hostname : $(hostname 2>/dev/null || echo localhost)"
+        echo "  Kernel   : $(uname -srm 2>/dev/null || echo unknown)"
+        echo "  Sockets  : $(ss -tuln 2>/dev/null | grep -c LISTEN || echo 0) listening"
+        ;;
+      2)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [18.2] PATCH & PACKAGE CURRENCY POSTURE ===${NC}"
+        echo -e "${BOLD}Defensive Notes:${NC}"
+        echo "  • Patch hygiene closes known software weaknesses before they are widely targeted."
+        echo "  • Always test updates on non-production/lab systems and review service restarts."
+        echo ""
+        if command -v apt >/dev/null 2>&1; then
+          echo -e "${BOLD}[*] Checking Upgradable Packages (apt):${NC}"
+          local upg_cnt
+          upg_cnt=$(apt list --upgradable 2>/dev/null | grep -cv "Listing..." || echo 0)
+          echo "  Upgradable packages count : ${upg_cnt}"
+          apt list --upgradable 2>/dev/null | grep -v "Listing..." | head -n 10 || true
+        else
+          echo "  (apt lama helin deegaankan)"
+        fi
+        ;;
+      3)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [18.3] CONFIGURATION & SERVICE EXPOSURE AUDIT ===${NC}"
+        echo -e "${BOLD}Defensive Notes:${NC}"
+        echo "  • Audit running daemons, open ports, and permission boundaries regularly."
+        echo "  • Remove unused services and enforce least privilege on configuration files."
+        echo ""
+        echo -e "${BOLD}[*] Listening Services (ss -tuln):${NC}"
+        ss -tuln 2>/dev/null || netstat -tuln 2>/dev/null || echo "  (Socket listing tool lama helin)"
+        echo ""
+        echo -e "${BOLD}[*] Sensitive File Permission Check (/etc/passwd, /etc/shadow):${NC}"
+        ls -l /etc/passwd /etc/shadow 2>/dev/null || true
+        ;;
+      4)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [18.4] WEB HEADERS & TLS POSTURE CHECK ===${NC}"
+        echo -e "${BOLD}Defensive Notes:${NC}"
+        echo "  • Check transport encryption (HTTPS/TLS) and protective HTTP headers on authorized endpoints."
+        echo "  • Avoid exposing internal stack versions unnecessarily."
+        echo ""
+        read -r -p "Geli URL/host la oggol yahay (tusaale: https://example.com): " v_url
+        [ -z "$v_url" ] && { echo -e "${YELLOW}[!] URL lama gelin.${NC}"; break; }
+        [[ "$v_url" != http://* && "$v_url" != https://* ]] && v_url="https://${v_url}"
+
+        if command -v curl >/dev/null 2>&1; then
+          echo -e "${BOLD}[*] Response Headers (${v_url}):${NC}"
+          curl -sI --max-time 8 "$v_url" 2>/dev/null | grep -iE "^(HTTP/|Strict-Transport-Security:|Content-Security-Policy:|X-Frame-Options:|X-Content-Type-Options:|Server:)" || echo "  (Headers lama helin ama xiriirku ma dhicin)"
+        else
+          echo -e "${RED}[!] curl lama helin.${NC}"
+        fi
+        ;;
+      5)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [18.5] REMEDIATION PRIORITIZATION & SOC TRIAGE LOG ===${NC}"
+        echo -e "${BOLD}Prioritization Order:${NC}"
+        echo "  1. Internet/network-exposed critical assets & actively targeted weaknesses."
+        echo "  2. Weak authentication, excessive privileges, or insecure default configurations."
+        echo "  3. Internal/low-exposure items with compensating controls."
+        echo ""
+        read -r -p "Qodobka mudnaanta leh ee la xallinayo (tusaale: Close unused port / Update package): " rem_item
+        if [ -n "$rem_item" ]; then
+          ts=$(date '+%Y-%m-%d %H:%M:%S')
+          echo "[VULN-TRIAGE] ${ts} | Action: ${rem_item}" >> "$ALARM_LOG"
+          echo -e "${GREEN}[+] Waa la kaydiyay ${ALARM_LOG}.${NC}"
+        fi
+        ;;
+      0|00)
+        return
+        ;;
+      *)
+        echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
+        sleep 1
+        continue
+        ;;
+    esac
+    echo ""
+    read -r -p "Riix Enter si aad ugu noqoto Vuln Assessment & Defense [0-5]..." _
+  done
+}
+
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-17]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-18]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -816,6 +925,7 @@ while true; do
     15)   curl_advanced_lab ;;
     16)   ethical_hacking_part1 ;;
     17)   ethical_hacking_part2 ;;
+    18)   ethical_hacking_part3 ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0

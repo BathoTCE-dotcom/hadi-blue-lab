@@ -36,3 +36,5 @@ cd ~/hadi-blue-lab && git add install.sh && git commit -m "Update install.sh ins
   3. **Port Scanning Concepts & Service Banners:** Port states (`OPEN`, `CLOSED`, `FILTERED`) and HTTP header/banner checks.
   4. **Web & Attack Surface Recon:** Checking `robots.txt`, `security.txt`, and HTTP response headers on authorized targets.
   5. **SOC Detection & Recon Hardening:** Monitoring connection/log anomalies, listening sockets, and lab alert logs.
+
+* **[18] Ethical Hacking in Quick Way — Part 3: Vulnerability Assessment & Defense:** Defensive posture checks and risk-based triage notes covering vulnerability vs. misconfiguration concepts, package currency, service/permission audits, HTTP/TLS header checks, and remediation logging.
