@@ -84,6 +84,7 @@ show_menu() {
   echo -e "${BOLD}[16]${NC} Ethical Hacking in Quick Way (Part 1: Fundamentals)"
   echo -e "${BOLD}[17]${NC} Ethical Hacking in Quick Way (Part 2: Recon & Scanning)"
   echo -e "${BOLD}[18]${NC} Ethical Hacking in Quick Way (Part 3: Vuln Assessment & Defense)"
+  echo -e "${BOLD}[19]${NC} Ethical Hacking in Quick Way (Part 4: Web & App Security)"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -903,10 +904,96 @@ ethical_hacking_part3() {
   done
 }
 
+
+ethical_hacking_part4() {
+  while true; do
+    clear
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${CYAN}${BOLD}  [19] ETHICAL HACKING IN QUICK WAY — PART 4           ${NC}"
+    echo -e "${CYAN}${BOLD}       TOPIC: Web & Application Security (Ref + Lab)   ${NC}"
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${BOLD}[1]${NC} Web Architecture & Request/Response Basics"
+    echo -e "${BOLD}[2]${NC} Input Validation, Auth & Session Defense Concepts"
+    echo -e "${BOLD}[3]${NC} Transport Encryption & Cookie Security Flags"
+    echo -e "${BOLD}[4]${NC} Live HTTP Security Headers Check (Authorized Target)"
+    echo -e "${BOLD}[5]${NC} App Hardening Checklist & Triage Log"
+    echo -e "${BOLD}[0]${NC} Ku noqo Main Menu [00-19]"
+    echo -e "${BLUE}-------------------------------------------------------${NC}"
+    read -r -p "HADI@WebAppSec:~$ Dooro [0-5]: " w_opt
+
+    case "$w_opt" in
+      1)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [19.1] WEB ARCHITECTURE & REQUEST/RESPONSE BASICS ===${NC}"
+        echo "  • Client & Server : Browser/client sends HTTP request; web/app server returns status code, headers, and body."
+        echo "  • Status Groups  : 2xx (Success), 3xx (Redirect), 4xx (Client/Auth/Not Found), 5xx (Server error)."
+        echo "  • Stateless Web   : HTTP is stateless; sessions and tokens maintain user state across requests."
+        ;;
+      2)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [19.2] INPUT VALIDATION, AUTH & SESSION DEFENSE ===${NC}"
+        echo "  • Untrusted Input : Treat all user inputs, headers, parameters, and uploads as untrusted until validated."
+        echo "  • Safe Handling   : Use allow-listing/validation, parameterized queries, and proper output encoding."
+        echo "  • Access & Auth   : Enforce strong authentication, least privilege, and server-side authorization checks."
+        ;;
+      3)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [19.3] TRANSPORT ENCRYPTION & COOKIE FLAGS ===${NC}"
+        echo "  • HTTPS / TLS     : Encrypts traffic in transit and verifies server identity via certificates."
+        echo "  • HttpOnly        : Helps prevent client-side scripts from reading sensitive session cookies."
+        echo "  • Secure & SameSite: Restricts cookies to HTTPS and reduces unintended cross-site request exposure."
+        ;;
+      4)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [19.4] LIVE HTTP SECURITY HEADERS CHECK ===${NC}"
+        read -r -p "Geli URL/host la oggol yahay (tusaale: https://example.com): " w_target
+        [ -z "$w_target" ] && { echo -e "${YELLOW}[!] URL lama gelin.${NC}"; break; }
+        [[ "$w_target" != http://* && "$w_target" != https://* ]] && w_target="https://${w_target}"
+
+        if command -v curl >/dev/null 2>&1; then
+          local hdrs
+          hdrs=$(curl -sI --max-time 8 "$w_target" 2>/dev/null || true)
+          if [ -z "$hdrs" ]; then
+            echo -e "${YELLOW}[!] Jawaab headers ah lama helin.${NC}"
+          else
+            echo "$hdrs" | grep -iE "^(HTTP/|Content-Type:|Strict-Transport-Security:|Content-Security-Policy:|X-Frame-Options:|X-Content-Type-Options:|Referrer-Policy:)" || true
+          fi
+        else
+          echo -e "${RED}[!] curl lama helin.${NC}"
+        fi
+        ;;
+      5)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [19.5] APP HARDENING CHECKLIST & TRIAGE LOG ===${NC}"
+        echo "  • Keep web frameworks, runtimes, and dependencies updated."
+        echo "  • Disable debug modes, directory listing, and unnecessary endpoints in production."
+        echo "  • Log authentication events, access denials, and server errors centrally for review."
+        echo ""
+        read -r -p "Qodobka Web/App defense ee la diiwaangelinayo (Enter si aad uga booddo): " app_note
+        if [ -n "$app_note" ]; then
+          ts=$(date '+%Y-%m-%d %H:%M:%S')
+          echo "[WEB-APP-DEFENSE] ${ts} | Note: ${app_note}" >> "$ALARM_LOG"
+          echo -e "${GREEN}[+] Waa la kaydiyay ${ALARM_LOG}.${NC}"
+        fi
+        ;;
+      0|00)
+        return
+        ;;
+      *)
+        echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
+        sleep 1
+        continue
+        ;;
+    esac
+    echo ""
+    read -r -p "Riix Enter si aad ugu noqoto Web & App Security [0-5]..." _
+  done
+}
+
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-18]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-19]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -926,6 +1013,7 @@ while true; do
     16)   ethical_hacking_part1 ;;
     17)   ethical_hacking_part2 ;;
     18)   ethical_hacking_part3 ;;
+    19)   ethical_hacking_part4 ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0
