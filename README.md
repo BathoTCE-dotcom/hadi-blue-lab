@@ -44,3 +44,6 @@ cd ~/hadi-blue-lab && git add install.sh && git commit -m "Update install.sh ins
 * **[20] Ethical Hacking in Quick Way — Part 5: Network Defense, Logging & Incident Response:** Blue Team reference and live local triage covering perimeter controls (Firewall/IDS/IPS/Segmentation), SIEM & UTC time sync checks, PICERL incident response lifecycle, live process/socket/log inspection, and incident triage logging.
 
 * **[21] Ethical Hacking in Quick Way — Part 6: Cryptography & IAM:** Reference and local checks covering symmetric/asymmetric encryption and hashing, authentication/MFA principles, RBAC/ABAC/least privilege, local SHA-256 and `~/.ssh` permission checks, and IAM/crypto triage logging.
+
+* **[22] whois Lab:** Domain and IP registration lookup module for Reconnaissance / Passive OSINT and SOC investigation (with WHOIS/RDAP fallback).
+* **[23] sslscan Lab:** TLS/SSL protocol, cipher, and certificate audit module for Vulnerability Assessment, Web/App Security, and Cryptography on authorized targets.

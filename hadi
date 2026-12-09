@@ -87,6 +87,8 @@ show_menu() {
   echo -e "${BOLD}[19]${NC} Ethical Hacking in Quick Way (Part 4: Web & App Security)"
   echo -e "${BOLD}[20]${NC} Ethical Hacking in Quick Way (Part 5: Network Defense & IR)"
   echo -e "${BOLD}[21]${NC} Ethical Hacking in Quick Way (Part 6: Cryptography & IAM)"
+  echo -e "${BOLD}[22]${NC} whois Lab — Domain & IP Registration Lookup (Recon / OSINT)"
+  echo -e "${BOLD}[23]${NC} sslscan Lab — TLS / SSL Cipher & Cert Audit (Authorized Target)"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -1184,10 +1186,152 @@ ethical_hacking_part6() {
   done
 }
 
+
+whois_lab() {
+  echo ""
+  echo -e "${CYAN}${BOLD}=== [22] WHOIS LAB (RECON / PASSIVE OSINT) ===${NC}"
+  read -r -p "Geli domain ama IP (tusaale: example.com ama 1.1.1.1): " w_query
+  w_query="${w_query#whois }"
+  w_query="${w_query#http://}"
+  w_query="${w_query#https://}"
+  w_query="${w_query%%/*}"
+
+  if [ -z "$w_query" ]; then
+    echo -e "${YELLOW}[!] Fadlan geli domain ama IP sax ah.${NC}"
+    return
+  fi
+
+  if command -v whois >/dev/null 2>&1; then
+    whois "$w_query" 2>/dev/null | grep -iE "^(Domain Name|Registrar|Creation Date|Registry Expiry Date|Updated Date|Name Server|Registrant|OrgName|NetRange|CIDR|Country|inetnum|netname|descr|org-name|status):" || whois "$w_query" 2>/dev/null | head -n 40
+    return
+  fi
+
+  python3 - "$w_query" << 'PYEOF'
+import json, socket, sys, urllib.request
+
+target = sys.argv[1].strip()
+
+def query_whois_server(server, q, port=43, timeout=6):
+    with socket.create_connection((server, port), timeout=timeout) as s:
+        s.sendall((q + "
+").encode("utf-8", errors="ignore"))
+        chunks = []
+        while True:
+            data = s.recv(4096)
+            if not data:
+                break
+            chunks.append(data)
+    return b"".join(chunks).decode("utf-8", errors="ignore")
+
+try:
+    out = query_whois_server("whois.iana.org", target)
+    refer = ""
+    for line in out.splitlines():
+        if line.lower().startswith(("refer:", "whois:")):
+            refer = line.split(":", 1)[1].strip()
+            break
+    if refer:
+        out = query_whois_server(refer, target)
+    keys = ("domain name", "registrar", "creation date", "expiry date", "name server", "orgname", "netrange", "cidr", "country", "inetnum", "netname", "descr")
+    filtered = [ln for ln in out.splitlines() if ln.strip().lower().startswith(keys)]
+    if filtered:
+        print("
+".join(filtered[:45]))
+    else:
+        print("
+".join(out.splitlines()[:35]))
+except Exception:
+    try:
+        url = f"https://rdap.org/domain/{target}" if not target.replace(".", "").isdigit() else f"https://rdap.org/ip/{target}"
+        req = urllib.request.Request(url, headers={"User-Agent": "HadiBlueLab/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        print("RDAP Name :", data.get("ldhName") or data.get("name") or target)
+        print("Handle    :", data.get("handle", "N/A"))
+        print("Country   :", data.get("country", "N/A"))
+        for ev in data.get("events", []):
+            print(f"Event     : {ev.get('eventAction')} -> {ev.get('eventDate')}")
+        for ns in data.get("nameservers", []):
+            if ns.get("ldhName"):
+                print("Nameserver:", ns.get("ldhName"))
+    except Exception as e2:
+        print("WHOIS/RDAP lookup ma suurtagelin:", e2)
+PYEOF
+}
+
+sslscan_lab() {
+  echo ""
+  echo -e "${CYAN}${BOLD}=== [23] SSLSCAN LAB (TLS / CIPHER & CERT AUDIT) ===${NC}"
+  read -r -p "Geli host[:port] la oggol yahay (tusaale: example.com ama example.com:443): " s_in
+  s_in="${s_in#sslscan }"
+  s_in="${s_in#https://}"
+  s_in="${s_in#http://}"
+  s_in="${s_in%%/*}"
+
+  if [ -z "$s_in" ]; then
+    echo -e "${YELLOW}[!] Fadlan geli host ama host:port.${NC}"
+    return
+  fi
+
+  local s_host s_port
+  if [[ "$s_in" == *:* ]]; then
+    s_host="${s_in%%:*}"
+    s_port="${s_in##*:}"
+  else
+    s_host="$s_in"
+    s_port="443"
+  fi
+
+  if command -v sslscan >/dev/null 2>&1; then
+    sslscan "${s_host}:${s_port}" 2>/dev/null || true
+    return
+  fi
+
+  python3 - "$s_host" "$s_port" << 'PYEOF'
+import socket, ssl, sys
+
+host = sys.argv[1]
+port = int(sys.argv[2])
+
+print(f"Testing TLS endpoint: {host}:{port}")
+
+for proto_name, ver in [
+    ("TLSv1.2", ssl.TLSVersion.TLSv1_2),
+    ("TLSv1.3", ssl.TLSVersion.TLSv1_3),
+]:
+    try:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.minimum_version = ver
+        ctx.maximum_version = ver
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        with socket.create_connection((host, port), timeout=5) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                cipher = ssock.cipher()
+                print(f"  {proto_name:8s} : ENABLED | Cipher: {cipher[0]} | Bits: {cipher[2]}")
+    except Exception:
+        print(f"  {proto_name:8s} : disabled / unsupported")
+
+try:
+    ctx = ssl.create_default_context()
+    with socket.create_connection((host, port), timeout=5) as sock:
+        with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+            cert = ssock.getpeercert()
+            subj = dict(x[0] for x in cert.get("subject", ()))
+            iss = dict(x[0] for x in cert.get("issuer", ()))
+            print("  Cert Subject :", subj.get("commonName", "N/A"))
+            print("  Cert Issuer  :", iss.get("organizationName") or iss.get("commonName", "N/A"))
+            print("  Valid From   :", cert.get("notBefore", "N/A"))
+            print("  Valid Until  :", cert.get("notAfter", "N/A"))
+except Exception as e:
+    print("  Cert info note:", e)
+PYEOF
+}
+
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-21]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-23]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -1210,6 +1354,8 @@ while true; do
     19)   ethical_hacking_part4 ;;
     20)   ethical_hacking_part5 ;;
     21)   ethical_hacking_part6 ;;
+    22|022) whois_lab ;;
+    23|023) sslscan_lab ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0
