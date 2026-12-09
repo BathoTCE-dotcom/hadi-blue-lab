@@ -85,6 +85,7 @@ show_menu() {
   echo -e "${BOLD}[17]${NC} Ethical Hacking in Quick Way (Part 2: Recon & Scanning)"
   echo -e "${BOLD}[18]${NC} Ethical Hacking in Quick Way (Part 3: Vuln Assessment & Defense)"
   echo -e "${BOLD}[19]${NC} Ethical Hacking in Quick Way (Part 4: Web & App Security)"
+  echo -e "${BOLD}[20]${NC} Ethical Hacking in Quick Way (Part 5: Network Defense & IR)"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -990,10 +991,116 @@ ethical_hacking_part4() {
   done
 }
 
+
+ethical_hacking_part5() {
+  while true; do
+    clear
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${CYAN}${BOLD}  [20] ETHICAL HACKING IN QUICK WAY — PART 5           ${NC}"
+    echo -e "${CYAN}${BOLD}       TOPIC: Network Defense, Logging & IR (Ref + Lab)${NC}"
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${BOLD}[1]${NC} Network Defense & Perimeter Controls (Firewall/IDS/IPS)"
+    echo -e "${BOLD}[2]${NC} SOC Monitoring, SIEM & Time Sync Posture"
+    echo -e "${BOLD}[3]${NC} Incident Response Lifecycle (PICERL Reference)"
+    echo -e "${BOLD}[4]${NC} Live Local Process, Connection & Log Triage"
+    echo -e "${BOLD}[5]${NC} Log Incident Triage & Containment Action"
+    echo -e "${BOLD}[0]${NC} Ku noqo Main Menu [00-20]"
+    echo -e "${BLUE}-------------------------------------------------------${NC}"
+    read -r -p "HADI@NetDefenseIR:~$ Dooro [0-5]: " d_opt
+
+    case "$d_opt" in
+      1)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [20.1] NETWORK DEFENSE & PERIMETER CONTROLS ===${NC}"
+        echo -e "${BOLD}Reference Notes:${NC}"
+        echo "  • Firewall (Stateful) : Tracks active connections and enforces allow/deny rules by IP, port, and protocol."
+        echo "  • IDS vs. IPS           : IDS detects & alerts on suspicious traffic; IPS actively blocks inline threats."
+        echo "  • Segmentation          : Isolates critical servers, user workstations, and guest/IoT networks to limit lateral movement."
+        echo ""
+        echo -e "${BOLD}[*] Local Interfaces & Routes:${NC}"
+        ip -brief addr 2>/dev/null || ip addr 2>/dev/null | head -n 15 || true
+        echo -e "${BOLD}[*] Local Firewall Status:${NC}"
+        if command -v ufw >/dev/null 2>&1; then
+          ufw status 2>/dev/null || echo "  (ufw status requires elevated privileges)"
+        elif command -v iptables >/dev/null 2>&1; then
+          iptables -L -n 2>/dev/null | head -n 12 || echo "  (iptables rules require elevated privileges)"
+        else
+          echo "  (ufw/iptables lama helin deegaankan)"
+        fi
+        ;;
+      2)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [20.2] SOC MONITORING, SIEM & TIME SYNC POSTURE ===${NC}"
+        echo -e "${BOLD}Reference Notes:${NC}"
+        echo "  • Log Sources : Auth logs, firewall/proxy events, DNS queries, web access logs, and endpoint telemetry."
+        echo "  • Correlation : Links multiple low-level events (e.g., failed logins -> success -> unusual process) into one alert."
+        echo "  • Time Sync   : Accurate NTP/UTC timestamps are essential for cross-system forensic timelines."
+        echo ""
+        echo -e "${BOLD}[*] System Time & Timezone Check:${NC}"
+        date -u "+UTC Time   : %Y-%m-%d %H:%M:%S UTC"
+        date "+Local Time : %Y-%m-%d %H:%M:%S %Z"
+        echo -e "${BOLD}[*] Available Log Files (/var/log):${NC}"
+        ls -lh /var/log 2>/dev/null | head -n 12 || echo "  (/var/log lama marin karo)"
+        ;;
+      3)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [20.3] INCIDENT RESPONSE LIFECYCLE (PICERL) ===${NC}"
+        echo "  1. Preparation     : Policies, IR playbooks, logging visibility, backups, and team contacts."
+        echo "  2. Identification  : Detect anomalies, validate alerts, determine scope, and classify severity."
+        echo "  3. Containment     : Isolate affected hosts/accounts (short-term isolation + long-term hardening)."
+        echo "  4. Eradication     : Remove malicious artifacts, close root-cause vulnerabilities, reset compromised credentials."
+        echo "  5. Recovery        : Restore clean systems, validate integrity, and monitor closely during return to service."
+        echo "  6. Lessons Learned : Document timeline, update detections/rules, and close process gaps."
+        ;;
+      4)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [20.4] LIVE LOCAL PROCESS, CONNECTION & LOG TRIAGE ===${NC}"
+        echo -e "${BOLD}[*] Established / Active Sockets:${NC}"
+        ss -tunap 2>/dev/null | head -n 12 || ss -tun 2>/dev/null | head -n 12 || echo "  (ss lama helin)"
+        echo ""
+        echo -e "${BOLD}[*] Top Running Processes (CPU/MEM):${NC}"
+        ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu 2>/dev/null | head -n 10 || ps aux 2>/dev/null | head -n 10 || true
+        echo ""
+        echo -e "${BOLD}[*] Recent Auth / Syslog Lines (if readable):${NC}"
+        for lf in /var/log/auth.log /var/log/syslog; do
+          if [ -r "$lf" ]; then
+            echo "--- $lf ---"
+            tail -n 6 "$lf"
+          fi
+        done
+        ;;
+      5)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [20.5] LOG INCIDENT TRIAGE & CONTAINMENT ACTION ===${NC}"
+        read -r -p "Severity (LOW / MEDIUM / HIGH / CRITICAL): " ir_sev
+        read -r -p "Affected Host / Asset (tusaale: workstation-01): " ir_asset
+        read -r -p "Containment / Next Step Action: " ir_act
+        if [ -n "$ir_act" ]; then
+          ts=$(date '+%Y-%m-%d %H:%M:%S')
+          echo "[IR-TRIAGE] ${ts} | Severity: ${ir_sev:-INFO} | Asset: ${ir_asset:-Unspecified} | Action: ${ir_act}" >> "$ALARM_LOG"
+          echo -e "${GREEN}[+] Incident entry waa la kaydiyay ${ALARM_LOG}.${NC}"
+        else
+          echo -e "${YELLOW}[!] Action lama gelin; waxba lama kaydin.${NC}"
+        fi
+        ;;
+      0|00)
+        return
+        ;;
+      *)
+        echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
+        sleep 1
+        continue
+        ;;
+    esac
+    echo ""
+    read -r -p "Riix Enter si aad ugu noqoto Network Defense & IR [0-5]..." _
+  done
+}
+
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-19]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-20]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -1014,6 +1121,7 @@ while true; do
     17)   ethical_hacking_part2 ;;
     18)   ethical_hacking_part3 ;;
     19)   ethical_hacking_part4 ;;
+    20)   ethical_hacking_part5 ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0
