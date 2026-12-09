@@ -20,3 +20,12 @@ cd ~/hadi-blue-lab && git add install.sh && git commit -m "Update install.sh ins
 
 * **[14] IPv4 Subnet & CIDR Calculator (`ipcalc`):** Calculates network address, subnet mask, wildcard mask, broadcast address, usable host count, and IP range (uses `ipcalc` if installed, with a Python `ipaddress` fallback).
 * **[15] Advanced `curl` Lab (`-c` / `-o` / `-4`):** Supports IPv4-only requests (`curl -4`), saving session cookies to a cookie jar (`curl -c`), and saving response bodies to a file (`curl -o`).
+
+## Educational Reference & Interactive Modules
+
+* **[16] Ethical Hacking in Quick Way — Part 1: Fundamentals:** Interactive SOC & Network Security reference + hands-on terminal labs covering:
+  1. **Networking:** OSI/TCP-IP, TCP handshake, DNS resolution, and live port checks.
+  2. **Linux & Windows:** Identity, permissions, log artifacts, and live local system audit.
+  3. **Programming & Scripting:** Bash/Python security automation with a live Regex IOC extractor.
+  4. **Security Concepts:** CIA Triad, AAA, Zero Trust, and local attack surface checks.
+  5. **Cybersecurity Ethics:** Rules of Engagement (RoE), scope verification, and authorization logging.

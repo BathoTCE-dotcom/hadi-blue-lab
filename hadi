@@ -81,6 +81,7 @@ show_menu() {
   echo -e "${BOLD}[13]${NC} Network Interface & Active Sockets Summary"
   echo -e "${BOLD}[14]${NC} IPv4 Subnet & CIDR Calculator (ipcalc)"
   echo -e "${BOLD}[15]${NC} Advanced curl Lab (-c Cookie / -o Output / -4 IPv4)"
+  echo -e "${BOLD}[16]${NC} Ethical Hacking in Quick Way (Part 1: Fundamentals)"
   echo -e "${BOLD}[00]${NC} Exit Lab"
   echo -e "${BLUE}-------------------------------------------------------${NC}"
 }
@@ -515,10 +516,143 @@ curl_advanced_lab() {
   eval "$c_cmd" || true
 }
 
+
+ethical_hacking_part1() {
+  while true; do
+    clear
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${CYAN}${BOLD}  [16] ETHICAL HACKING IN QUICK WAY — PART 1           ${NC}"
+    echo -e "${CYAN}${BOLD}       FOLDER: Fundamentals (Reference + Live Lab)     ${NC}"
+    echo -e "${CYAN}${BOLD}=======================================================${NC}"
+    echo -e "${BOLD}[1]${NC} Networking (TCP/IP, Ports, DNS & Live Probe)"
+    echo -e "${BOLD}[2]${NC} Linux & Windows (Permissions, Artifacts & Live Audit)"
+    echo -e "${BOLD}[3]${NC} Programming & Scripting (Bash/Python Security Lab)"
+    echo -e "${BOLD}[4]${NC} Security Concepts (CIA, AAA, Least Privilege & Surface)"
+    echo -e "${BOLD}[5]${NC} Cybersecurity Ethics (RoE, Scope & Authorization Check)"
+    echo -e "${BOLD}[0]${NC} Ku noqo Main Menu [00-16]"
+    echo -e "${BLUE}-------------------------------------------------------${NC}"
+    read -r -p "HADI@Fundamentals:~$ Dooro [0-5]: " f_opt
+
+    case "$f_opt" in
+      1)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [16.1] NETWORKING FUNDAMENTALS ===${NC}"
+        echo -e "${BOLD}Reference Notes (SOC & Network Security):${NC}"
+        echo "  • OSI / TCP-IP : Layer 3 (IP/ICMP), Layer 4 (TCP/UDP Ports), Layer 7 (HTTP/DNS/TLS)."
+        echo "  • TCP Handshake: SYN -> SYN-ACK -> ACK (RST = closed, Drop = filtered)."
+        echo "  • Key Ports    : 22 (SSH), 53 (DNS), 80 (HTTP), 443 (HTTPS), 445 (SMB), 3389 (RDP)."
+        echo ""
+        read -r -p "Geli host/domain lagu tijaabiyo (Enter = 1.1.1.1): " net_target
+        net_target="${net_target:-1.1.1.1}"
+        echo -e "${BOLD}[*] Default Gateway & Route:${NC}"
+        ip route show default 2>/dev/null || echo "Route lama helin"
+        echo -e "${BOLD}[*] DNS Resolution (${net_target}):${NC}"
+        getent hosts "$net_target" 2>/dev/null || host "$net_target" 2>/dev/null || echo "DNS lama xallin"
+        echo -e "${BOLD}[*] Quick TCP Port Check (${net_target}):${NC}"
+        for p in 22 53 80 443; do
+          if timeout 2 bash -c "echo >/dev/tcp/${net_target}/${p}" 2>/dev/null; then
+            echo -e "    Port ${p} : ${GREEN}OPEN${NC}"
+          else
+            echo -e "    Port ${p} : ${YELLOW}CLOSED/FILTERED${NC}"
+          fi
+        done
+        ;;
+      2)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [16.2] LINUX & WINDOWS SECURITY FUNDAMENTALS ===${NC}"
+        echo -e "${BOLD}Reference Notes (SOC & Forensics Comparison):${NC}"
+        echo "  • Identity   : Linux (UID 0 = root, /etc/passwd, /etc/shadow) | Windows (SID S-1-5-18 SYSTEM, SAM/AD)."
+        echo "  • Permissions: Linux (rwx, chmod/chown, SUID/SGID) | Windows (NTFS ACLs, UAC, Integrity Levels)."
+        echo "  • Logs       : Linux (/var/log/auth.log, syslog, journalctl) | Windows (Event IDs 4624, 4625, 4688, Sysmon)."
+        echo ""
+        echo -e "${BOLD}[*] Live Linux System Security Snapshot:${NC}"
+        echo "  User / ID  : $(id)"
+        echo "  Kernel     : $(uname -srm)"
+        echo -e "${BOLD}[*] World-Writable Files in /tmp (Top 10):${NC}"
+        find /tmp -maxdepth 1 -perm -0002 2>/dev/null | head -n 10 || true
+        echo -e "${BOLD}[*] Active Listening Services (Local):${NC}"
+        ss -tuln 2>/dev/null | head -n 12 || netstat -tuln 2>/dev/null | head -n 12 || echo "ss/netstat lama helin"
+        ;;
+      3)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [16.3] PROGRAMMING & SCRIPTING FOR SECURITY ===${NC}"
+        echo -e "${BOLD}Reference Notes (Automation in SOC & Pentesting):${NC}"
+        echo "  • Bash       : Log triage (grep/awk/sort/uniq), pipeline automation, quick recon wrappers."
+        echo "  • Python     : Custom packet/socket probes, API & JSON parsing, IOC extraction with regex."
+        echo "  • Rule       : Always sanitize inputs and set timeouts to avoid hanging scans."
+        echo ""
+        read -r -p "Geli qoraal ama sadar log ah si Python Regex uga saaro IP/Email/URL: " sample_txt
+        sample_txt="${sample_txt:-Failed login from 192.168.10.55 by admin@corp.local via https://portal.corp.local/login}"
+        python3 - "$sample_txt" << 'PYEOF'
+import re, sys
+data = sys.argv[1]
+ips = re.findall(r'(?:\d{1,3}\.){3}\d{1,3}', data)
+emails = re.findall(r'[\w\.-]+@[\w\.-]+\.\w+', data)
+urls = re.findall(r'https?://[^\s]+', data)
+print("--- Live IOC Extractor Output ---")
+print("Input :", data)
+print("IPs   :", ips or ["None"])
+print("Emails:", emails or ["None"])
+print("URLs  :", urls or ["None"])
+PYEOF
+        ;;
+      4)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [16.4] CORE SECURITY CONCEPTS ===${NC}"
+        echo -e "${BOLD}Reference Notes (Defense & Risk Foundations):${NC}"
+        echo "  • CIA Triad      : Confidentiality (Encryption/ACL), Integrity (SHA-256/Signatures), Availability (Redundancy/DDoS defense)."
+        echo "  • AAA Framework  : Authentication (Who are you?), Authorization (What can you do?), Accounting (Audit Logs)."
+        echo "  • Zero Trust     : Never trust, always verify; enforce Least Privilege & Network Segmentation."
+        echo ""
+        echo -e "${BOLD}[*] Live Local Attack Surface & Integrity Check:${NC}"
+        local open_cnt
+        open_cnt=$(ss -tuln 2>/dev/null | grep -c LISTEN || true)
+        echo "  Listening TCP/UDP Sockets : ${open_cnt:-0}"
+        if [ -f /etc/ssh/sshd_config ]; then
+          echo -e "${BOLD}  SSH Hardening Check (/etc/ssh/sshd_config):${NC}"
+          grep -E '^(PermitRootLogin|PasswordAuthentication|Port)' /etc/ssh/sshd_config 2>/dev/null || echo "    (Default SSH settings in use)"
+        else
+          echo "  SSH Config                : /etc/ssh/sshd_config lama helin (PRoot/Container)"
+        fi
+        echo "  Lab Script SHA-256        : $(sha256sum /usr/local/bin/hadi 2>/dev/null | awk '{print $1}')"
+        ;;
+      5)
+        echo ""
+        echo -e "${CYAN}${BOLD}=== [16.5] CYBERSECURITY ETHICS & LEGAL GOVERNANCE ===${NC}"
+        echo -e "${BOLD}Reference Notes (Mandatory Before Any Test):${NC}"
+        echo "  1. Written Authorization : Never scan, probe, or exploit without explicit signed permission."
+        echo "  2. Rules of Engagement   : Define exact IP ranges/domains (In-Scope vs Out-of-Scope) and testing hours."
+        echo "  3. Data Handling         : Protect sensitive PII/credentials discovered during authorized audits."
+        echo "  4. Responsible Disclosure: Report vulnerabilities privately to the owner with clear remediation steps."
+        echo ""
+        read -r -p "Magaca Mashruuca / Scope-ka la oggol yahay (tusaale: Local-Lab-127.0.0.1): " roe_scope
+        read -r -p "Ma haysataa oggolaansho qoran / milkiyad nidaamka ah? (yes/no): " roe_auth
+        if [[ "$roe_auth" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+          ts=$(date '+%Y-%m-%d %H:%M:%S')
+          echo "[ROE-VERIFIED] ${ts} | Scope: ${roe_scope:-Unspecified} | Authorized: YES" >> "$ALARM_LOG"
+          echo -e "${GREEN}[+] AUTHORIZED: Scope '${roe_scope:-Unspecified}' waa la diiwaangeliyay (${ALARM_LOG}).${NC}"
+        else
+          echo -e "${RED}[!] STOP: Ha samayn wax baaritaan ah ilaa aad hesho oggolaansho rasmi ah!${NC}"
+        fi
+        ;;
+      0|00)
+        return
+        ;;
+      *)
+        echo -e "${RED}[!] Doorasho aan sax ahayn.${NC}"
+        sleep 1
+        continue
+        ;;
+    esac
+    echo ""
+    read -r -p "Riix Enter si aad ugu noqoto Fundamentals [0-5]..." _
+  done
+}
+
 while true; do
   banner
   show_menu
-  read -r -p "HADI@BlueLab:~$ Dooro [00-15]: " opt
+  read -r -p "HADI@BlueLab:~$ Dooro [00-16]: " opt
   case "$opt" in
     1|01) ip_lookup ;;
     2|02) dns_lookup ;;
@@ -535,6 +669,7 @@ while true; do
     13)   net_sockets_summary ;;
     14)   ipcalc_lab ;;
     15)   curl_advanced_lab ;;
+    16)   ethical_hacking_part1 ;;
     0|00|exit)
       echo -e "\n${CYAN}Nabadgelyo - HADI BLUE CYBER LAB.${NC}"
       exit 0
